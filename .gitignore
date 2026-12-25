@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.env
+coverage/
+test-results/
+playwright-report/
+packages/db/src/generated/
+graphify-out/
+backups/

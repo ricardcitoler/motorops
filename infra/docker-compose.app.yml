@@ -1,0 +1,73 @@
+# The built application, always open, with the development database: pnpm app:up (and again to update it).
+# It depends on no terminal and does not restart when the code is edited, unlike `pnpm dev`.
+# It goes with docker-compose.yml: it uses its PostgreSQL, Redis and Mailpit, and the variables of the root .env.
+x-app: &app
+  build: { context: .., args: { API_URL: http://api:3001 } }
+  image: motorops-app
+  # It can neither gain permissions nor use the kernel ones Docker gives by default.
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  env_file: ../.env
+  environment: &env
+    DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    REDIS_URL: redis://redis:6379
+    # Emails stay in Mailpit until a real mail server is set (docs/adr/0080).
+    SMTP_HOST: ${APP_SMTP_HOST:-mailpit}
+    SMTP_PORT: ${APP_SMTP_PORT:-1025}
+    API_PORT: "3001"
+    API_URL: http://api:3001
+    WEB_ORIGIN: http://localhost:3000
+    # The local model runs on the PC, outside the containers.
+    AI_LOCAL_URL: http://host.docker.internal:11434/v1
+    NODE_ENV: production
+
+services:
+  api:
+    <<: *app
+    command: sh -c "pnpm --filter @motorops/db exec prisma migrate deploy && cd apps/api && exec node dist/main.js"
+    environment: { <<: *env, API_HOST: 0.0.0.0 }
+    ports: ["127.0.0.1:3001:3001"]
+    # Healthy once it has migrated: the worker must not read the database before.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+
+  worker:
+    <<: *app
+    working_dir: /app/apps/worker
+    command: node dist/main.js
+    depends_on: { api: { condition: service_healthy } }
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: node server.mjs
+    environment: { <<: *env, HOST: 0.0.0.0, PORT: "3000" }
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+  # Daily database backup, checked by restoring it separately (docs/adr/0023). By hand: pnpm backup:now and pnpm backup:restore.
+  backup:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      TZ: ${BACKUP_TZ:-Europe/Madrid}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP: ${BACKUP_KEEP:-30}
+      # Only to say in the application which one it is, or that there is none. Chosen with pnpm backup:folder.
+      BACKUP_DIR: ${BACKUP_DIR:-}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-../backups}:/backups
+    depends_on: { postgres: { condition: service_healthy } }

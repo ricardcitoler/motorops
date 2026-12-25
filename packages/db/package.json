@@ -1,0 +1,26 @@
+{
+  "name": "@motorops/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./dist/index.js" },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "generate": "prisma generate",
+    "dev": "prisma studio --port 5555",
+    "studio": "prisma studio --port 5555",
+    "migrate": "prisma migrate dev",
+    "build": "prisma generate && tsc",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "dotenv": "^17.0.0",
+    "prisma": "7.10.1",
+    "typescript": "^6.0.2"
+  }
+}

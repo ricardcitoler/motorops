@@ -1,0 +1,2487 @@
+// Schema by phases (see docs/). Every business entity carries organizationId.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  RECEPTION
+  WORKSHOP_MANAGER
+  MECHANIC
+  ACCOUNTING
+  SALES
+}
+
+model Organization {
+  id                      String                          @id @default(uuid()) @db.Uuid
+  name                    String
+  taxId                   String?
+  timezone                String                          @default("Europe/Madrid")
+  currency                String                          @default("EUR") @db.Char(3)
+  createdAt               DateTime                        @default(now())
+  updatedAt               DateTime                        @updatedAt
+  memberships             Membership[]
+  customers               Customer[]
+  vehicles                Vehicle[]
+  employees               Employee[]
+  /// Last work order number issued; incremented inside the transaction that creates the work order.
+  workOrderSeq            Int                             @default(0)
+  appointments            Appointment[]
+  calendarEvents          CalendarEvent[]
+  googleCalendarLinks     GoogleCalendarLink[]
+  workOrders              WorkOrder[]
+  shifts                  Shift[]
+  attendances             Attendance[]
+  workSessions            WorkSession[]
+  auditEvents             AuditEvent[]
+  products                Product[]
+  /// Issuer's details for invoices (copied into each invoice when issuing it).
+  legalName               String?
+  address                 String?
+  email                   String?
+  /// Labour rate per hour, before tax.
+  laborRate               Decimal                         @default(45) @db.Decimal(10, 2)
+  defaultTaxRate          Decimal                         @default(21) @db.Decimal(5, 2)
+  paymentTermsDays        Int                             @default(30)
+  quoteValidityDays       Int                             @default(30)
+  quotes                  Quote[]
+  invoices                Invoice[]
+  invoiceSeries           InvoiceSeries[]
+  payments                Payment[]
+  messageDeliveries       MessageDelivery[]
+  messageTemplates        MessageTemplate[]
+  notificationRules       NotificationRule[]
+  channelConsents         CustomerChannelConsent[]
+  ruleOverrides           CustomerRuleOverride[]
+  broadcasts              Broadcast[]
+  /// When the default notification templates and rules were created (only once per workshop).
+  notificationDefaultsAt  DateTime?
+  suppliers               Supplier[]
+  purchaseOrders          PurchaseOrder[]
+  billingRecords          BillingRecord[]
+  signatures              WorkOrderSignature[]
+  /// Last purchase order number; incremented in the transaction that creates the order.
+  purchaseOrderSeq        Int                             @default(0)
+  courtesyVehicles        CourtesyVehicle[]
+  courtesyLoans           CourtesyLoan[]
+  machines                Machine[]
+  fleetContracts          FleetContract[]
+  machineOffers           MachineOffer[]
+  interventions           MachineIntervention[]
+  interventionTechnicians MachineInterventionTechnician[]
+  interventionParts       MachineInterventionPart[]
+  lifts                   Lift[]
+  /// Id of the workshop's WhatsApp Business number in Meta; null = WhatsApp not connected (docs/adr/0015).
+  whatsappPhoneNumberId   String?                         @unique
+  /// Last fleet contract number; incremented in the transaction that creates the contract.
+  fleetContractSeq        Int                             @default(0)
+  machineOfferSeq         Int                             @default(0)
+  attachments             Attachment[]
+  jobTemplates            JobTemplate[]
+  inspections             Inspection[]
+  /// Last internal number of a supplier delivery note.
+  deliveryNoteSeq         Int                             @default(0)
+  deliveryNotes           DeliveryNote[]
+  supplierInvoices        SupplierInvoice[]
+  supplierPayments        SupplierPayment[]
+  customRoles             CustomRole[]
+  logo                    OrganizationLogo?
+  dashboards              Dashboard[]
+  catalogModels           CatalogModel[]
+  catalogNotes            CatalogNote[]
+  bookingSettings         BookingSettings?
+  bookingRequests         BookingRequest[]
+  aiSettings              AiSettings?
+  machineInterventionSignatures MachineInterventionSignature[]
+  fleetHandovers FleetHandover[]
+  staffNotices            StaffNotice[]
+  machineReviewSeq Int @default(0)
+  machineReviews MachineReview[]
+  holidays                      Holiday[]
+  absences                      Absence[]
+  staffNoticeMutes        StaffNoticeMute[]
+  clockRequests           ClockRequest[]
+}
+
+/// Global identity: a user can belong to several workshops.
+model User {
+  id                   String                   @id @default(uuid()) @db.Uuid
+  /// Stored normalised: trim, NFC and lowercase.
+  email                String                   @unique
+  passwordHash         String?
+  name                 String
+  active               Boolean                  @default(true)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  memberships          Membership[]
+  sessions             AuthSession[]
+  passwordResets       PasswordReset[]
+  twoFactor            TwoFactor?
+  accountNotices       AccountNotice[]
+  attachments          Attachment[]
+  workOrderTransitions WorkOrderTransition[]
+  assignmentsMade      Assignment[]
+  attendancesCreated   Attendance[]
+  sessionsStarted      WorkSession[]            @relation("SessionStartedBy")
+  sessionsEnded        WorkSession[]            @relation("SessionEndedBy")
+  auditEvents          AuditEvent[]
+  stockMovements       StockMovement[]
+  quotesCreated        Quote[]                  @relation("QuoteCreatedBy")
+  quotesDecided        Quote[]                  @relation("QuoteDecidedBy")
+  invoicesCreated      Invoice[]                @relation("InvoiceCreatedBy")
+  invoicesIssued       Invoice[]                @relation("InvoiceIssuedBy")
+  payments             Payment[]
+  purchaseOrders       PurchaseOrder[]
+  signatures           WorkOrderSignature[]
+  consentsRecorded     CustomerChannelConsent[]
+  broadcastsCreated    Broadcast[]
+  courtesyLoansOpened  CourtesyLoan[]           @relation("CourtesyLoanOpenedBy")
+  courtesyLoansClosed  CourtesyLoan[]           @relation("CourtesyLoanClosedBy")
+  fleetContracts       FleetContract[]
+  machineOffers        MachineOffer[]
+  offerContacts        MachineOfferContact[]
+  interventions        MachineIntervention[]
+  calendarEvents       CalendarEvent[]
+  googleCalendarLinks  GoogleCalendarLink[]
+  deliveryNotes        DeliveryNote[]
+  supplierInvoices     SupplierInvoice[]
+  supplierPayments     SupplierPayment[]
+  dashboards           Dashboard[]
+  catalogNotes         CatalogNote[]
+  finishedInspections  Inspection[]
+  machineInterventionSignatures MachineInterventionSignature[]
+  fleetHandovers FleetHandover[]
+  machineReviews MachineReview[] @relation("ReviewCreator")
+  closedMachineReviews MachineReview[] @relation("ReviewCloser")
+  absencesCreated               Absence[]                      @relation("AbsenceCreatedBy")
+  absencesDecided               Absence[]                      @relation("AbsenceDecidedBy")
+}
+
+model Membership {
+  id               String            @id @default(uuid()) @db.Uuid
+  organizationId   String            @db.Uuid
+  userId           String            @db.Uuid
+  /// Built-in role. null when they have a custom role (CHECK: one of the two, never both).
+  role             Role?
+  customRoleId     String?           @db.Uuid
+  active           Boolean           @default(true)
+  /// The person already had an account in another workshop and has not confirmed this one from their email yet (CHECK: never active at the same time).
+  pending          Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  customRole       CustomRole?       @relation(fields: [organizationId, customRoleId], references: [organizationId, id], onDelete: Restrict)
+  employee         Employee?
+  mcpKeys          McpKey[]
+  chats            Chat[]
+  assistantChanges AssistantChange[]
+  invitations      PasswordReset[]
+  staffNotices     StaffNotice[]
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, id])
+  @@index([userId])
+}
+
+/// Role created by the workshop. Permissions are keys of PERMISSIONS (packages/shared).
+model CustomRole {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String
+  permissions    String[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  memberships    Membership[]
+
+  @@unique([organizationId, id])
+}
+
+/// Workshop logo. Apart from Organization so as not to read it in every query.
+model OrganizationLogo {
+  organizationId String       @id @db.Uuid
+  mimeType       String
+  data           Bytes
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+/// Sessions of @nestjs/authentication. id = SHA-256 of the cookie's token.
+model AuthSession {
+  id           String   @id
+  userId       String   @db.Uuid
+  createdAt    DateTime
+  expiresAt    DateTime
+  lastActiveAt DateTime
+  mfa          String?
+  /// { organizationId } of the active workshop, plus device data.
+  metadata     Json?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Request to recover the password. The plain token only exists in the email: the worker generates it when sending.
+model PasswordReset {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  tokenHash    String?     @unique
+  createdAt    DateTime    @default(now())
+  expiresAt    DateTime
+  sentAt       DateTime?
+  usedAt       DateTime?
+  /// Access this link confirms; null if it only recovers the password.
+  membershipId String?     @db.Uuid
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membership   Membership? @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([membershipId])
+}
+
+/// Voluntary second factor (docs/adr/0024). Without `enabledAt` it is half enabled and not asked for when signing in.
+model TwoFactor {
+  userId         String    @id @db.Uuid
+  /// Encrypted with TOTP_SECRET_KEY.
+  secret         String
+  enabledAt      DateTime?
+  /// Last 30 s step used: a code does not work twice.
+  lastStep       Int       @default(0)
+  failures       Int       @default(0)
+  lockedUntil    DateTime?
+  /// SHA-256 of the unused recovery codes.
+  recoveryHashes String[]
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Security notice to be sent to the account's owner; the worker deletes it on sending. `kind` with a CHECK.
+model AccountNotice {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  kind      String
+  createdAt DateTime @default(now())
+  nextAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([nextAt])
+  @@index([userId])
+}
+
+model Customer {
+  id                String                   @id @default(uuid()) @db.Uuid
+  organizationId    String                   @db.Uuid
+  name              String
+  taxId             String?
+  email             String?
+  phone             String?
+  billingAddress    String?
+  /// Preferred channel for notifications; null = each rule's.
+  preferredChannel  Channel?
+  /// Language of the notifications (es, ca, en).
+  locale            String                   @default("es")
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  vehicles          Vehicle[]
+  appointments      Appointment[]
+  workOrders        WorkOrder[]
+  invoices          Invoice[]
+  messageDeliveries MessageDelivery[]
+  channelConsents   CustomerChannelConsent[]
+  ruleOverrides     CustomerRuleOverride[]
+  courtesyLoans     CourtesyLoan[]
+  fleetContracts    FleetContract[]
+  machineOffers     MachineOffer[]
+  machineInterventions MachineIntervention[]
+
+  /// Target of composite FKs (organizationId, customerId) to prevent references between workshops.
+  @@unique([organizationId, id])
+  @@index([organizationId, name])
+}
+
+/// MACHINE: a customer's forklift or other machine. Its meter (`odometer`) counts hours of use, not kilometres.
+enum VehicleKind {
+  VEHICLE
+  MACHINE
+}
+
+model Vehicle {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  /// Optional: a vehicle can enter the workshop before knowing whose it is.
+  customerId        String?           @db.Uuid
+  kind              VehicleKind       @default(VEHICLE)
+  /// Normalised: uppercase, without spaces or hyphens. A machine or an unregistered vehicle has none; it then carries
+  /// a VIN or serial number (CHECK in SQL).
+  plate             String?
+  /// A vehicle's VIN or a machine's serial number, in uppercase. Unique per workshop (partial indexes in SQL).
+  vin               String?
+  make              String
+  model             String
+  year              Int?
+  odometer          Int?
+  /// Calendar dates that trigger the MOT and next-service reminders.
+  itvDueDate        DateTime?         @db.Date
+  nextServiceDate   DateTime?         @db.Date
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  /// Composite FK: the customer has to be from the same workshop.
+  customer          Customer?         @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  appointments      Appointment[]
+  workOrders        WorkOrder[]
+  messageDeliveries MessageDelivery[]
+  attachments       Attachment[]
+  reviews MachineReview[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, plate])
+  @@index([organizationId, customerId])
+  @@index([organizationId, itvDueDate])
+  @@index([organizationId, nextServiceDate])
+}
+
+model Employee {
+  id                    String                          @id @default(uuid()) @db.Uuid
+  organizationId        String                          @db.Uuid
+  /// Optional: an employee may have no access to the application.
+  membershipId          String?                         @db.Uuid
+  code                  String
+  name                  String
+  /// Hourly cost for margins. Only authorised roles see it.
+  hourlyCost            Decimal                         @db.Decimal(10, 2)
+  active                Boolean                         @default(true)
+  createdAt             DateTime                        @default(now())
+  updatedAt             DateTime                        @updatedAt
+  organization          Organization                    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  membership            Membership?                     @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict)
+  assignments           Assignment[]
+  shifts                Shift[]
+  attendances           Attendance[]
+  workSessions          WorkSession[]
+  appointments          Appointment[]
+  interventionsReported MachineIntervention[]           @relation("InterventionReporter")
+  interventionsWorked   MachineInterventionTechnician[]
+  absences              Absence[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, code])
+  @@unique([organizationId, membershipId])
+  @@index([organizationId, active])
+}
+
+// Phase 2: calendar and work orders
+
+enum AppointmentStatus {
+  SCHEDULED
+  ARRIVED
+  CANCELLED
+  NO_SHOW
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  DIAGNOSIS
+  PENDING_APPROVAL
+  APPROVED
+  IN_PROGRESS
+  ON_HOLD
+  QUALITY_CHECK
+  COMPLETED
+  DELIVERED
+  CANCELLED
+}
+
+enum WorkOrderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum HoldReason {
+  PARTS
+  CUSTOMER
+  BREAKDOWN
+  OTHER
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+/// Workshop lift (or bay). It is deactivated if it already has appointments.
+model Lift {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  name           String
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+}
+
+/// Appointment. Two scheduled appointments of the same vehicle do not overlap, nor two live ones on the same lift (exclusion in SQL).
+/// Online booking: public page `/cita/<slug>` and the times it offers (docs/adr/0031).
+model BookingSettings {
+  organizationId String       @id @db.Uuid
+  enabled        Boolean      @default(false)
+  slug           String       @unique
+  slotMinutes    Int          @default(60)
+  /// "HH:mm" schedule in workshop time; the afternoon is optional.
+  morningFrom    String       @default("09:00")
+  morningUntil   String       @default("13:00")
+  afternoonFrom  String?
+  afternoonUntil String?
+  /// Days of the week on offer, counting from Monday: 5, 6 or 7.
+  weekDays       Int          @default(5)
+  noticeHours    Int          @default(24)
+  maxDays        Int          @default(30)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+/// What the customer asks for from the public page. It is neither an appointment nor a customer until the front desk confirms it.
+model BookingRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  status         BookingStatus @default(PENDING)
+  startAt        DateTime
+  endAt          DateTime
+  name           String
+  phone          String
+  email          String
+  /// Language they filled in the page in (es, ca, en).
+  locale         String        @default("es")
+  /// Normalised, as in Vehicle.
+  plate          String
+  make           String
+  model          String
+  reason         String
+  decidedAt      DateTime?
+  /// What the front desk tells the customer when rejecting it.
+  decisionNote   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status, startAt])
+}
+
+model Appointment {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  /// Vehicle's holder when creating the appointment (the vehicle may change owner later).
+  customerId        String            @db.Uuid
+  vehicleId         String            @db.Uuid
+  startAt           DateTime
+  endAt             DateTime
+  reason            String
+  /// Internal details: they do not appear in the customer's notifications.
+  description       String?
+  /// Where and who, if already known: the weekly calendar is arranged by them.
+  liftId            String?           @db.Uuid
+  employeeId        String?           @db.Uuid
+  /// false: it is not copied to the linked Google Calendars.
+  googleSync        Boolean           @default(true)
+  status            AppointmentStatus @default(SCHEDULED)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer          Customer          @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  vehicle           Vehicle           @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Restrict)
+  lift              Lift?             @relation(fields: [organizationId, liftId], references: [organizationId, id], onDelete: Restrict)
+  employee          Employee?         @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  workOrder         WorkOrder?
+  messageDeliveries MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, startAt])
+  @@index([organizationId, vehicleId])
+}
+
+/// Work order: the backbone of the system.
+/// Calendar event added by hand: meeting, visit, delivery of materials… Vehicle appointments go in Appointment.
+model CalendarEvent {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @db.Uuid
+  title           String
+  description     String?
+  location        String?
+  startAt         DateTime
+  endAt           DateTime
+  googleSync      Boolean      @default(true)
+  createdByUserId String       @db.Uuid
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy       User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, startAt])
+}
+
+/// A user's Google Calendar in a workshop and what is copied to it. apps/worker synchronises it.
+model GoogleCalendarLink {
+  id               String               @id @default(uuid()) @db.Uuid
+  organizationId   String               @db.Uuid
+  userId           String               @db.Uuid
+  googleEmail      String?
+  /// Encrypted (AES-256-GCM); see packages/db/src/secret.ts.
+  refreshToken     String
+  syncAppointments Boolean              @default(true)
+  syncEvents       Boolean              @default(true)
+  syncMaintenance  Boolean              @default(false)
+  /// Unlinked: the worker deletes from Google what it put there and then removes the row.
+  disconnectedAt   DateTime?
+  lastSyncAt       DateTime?
+  lastError        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items            GoogleCalendarItem[]
+
+  @@unique([organizationId, userId])
+}
+
+/// What is already copied to Google: `hash` says whether it has changed since.
+model GoogleCalendarItem {
+  linkId   String             @db.Uuid
+  /// Id of the appointment, event or intervention; without hyphens it is the event's id in Google.
+  sourceId String             @db.Uuid
+  hash     String
+  endAt    DateTime
+  link     GoogleCalendarLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@id([linkId, sourceId])
+}
+
+model WorkOrder {
+  id                String                @id @default(uuid()) @db.Uuid
+  organizationId    String                @db.Uuid
+  /// Sequential per workshop (OT-00001). It is not a global identifier.
+  number            Int
+  vehicleId         String                @db.Uuid
+  /// Vehicle's holder when opening the work order.
+  customerId        String                @db.Uuid
+  appointmentId     String?               @db.Uuid
+  status            WorkOrderStatus       @default(DRAFT)
+  priority          WorkOrderPriority     @default(NORMAL)
+  odometerIn        Int?
+  /// Reason for the visit as told by the customer.
+  complaint         String
+  diagnosis         String?
+  holdReason        HoldReason?
+  /// When the customer has been told it will be ready.
+  promisedAt        DateTime?
+  /// Finished and not charged (warranty, courtesy): why. It takes it out of the uninvoiced jobs.
+  noChargeReason    String?
+  openedAt          DateTime              @default(now())
+  closedAt          DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer          Customer              @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  vehicle           Vehicle               @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Restrict)
+  appointment       Appointment?          @relation(fields: [organizationId, appointmentId], references: [organizationId, id], onDelete: Restrict)
+  tasks             WorkTask[]
+  assignments       Assignment[]
+  transitions       WorkOrderTransition[]
+  workSessions      WorkSession[]
+  reservations      Reservation[]
+  stockMovements    StockMovement[]
+  quotes            Quote[]
+  invoices          Invoice[]
+  signatures        WorkOrderSignature[]
+  messageDeliveries MessageDelivery[]
+  courtesyLoans     CourtesyLoan[]
+  attachments       Attachment[]
+  purchaseLines     PurchaseOrderLine[]
+  inspection        Inspection?
+  staffNotices      StaffNotice[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@unique([organizationId, appointmentId])
+  @@index([organizationId, status])
+  @@index([organizationId, vehicleId])
+  @@index([organizationId, openedAt])
+  @@index([organizationId, promisedAt])
+}
+
+/// Photo or PDF of a work order or a vehicle (exactly one: CHECK in SQL). The content goes in the row itself.
+model Attachment {
+  id               String          @id @default(uuid()) @db.Uuid
+  organizationId   String          @db.Uuid
+  workOrderId      String?         @db.Uuid
+  vehicleId        String?         @db.Uuid
+  /// Point of the inspection sheet of that same work order: the customer sees it in their link.
+  inspectionItemId String?         @db.Uuid
+  interventionId   String?         @db.Uuid
+  handoverId       String?         @db.Uuid
+  filename         String
+  /// Deduced from the content, not from what the browser declares.
+  mimeType         String
+  size             Int
+  data             Bytes
+  uploadedByUserId String          @db.Uuid
+  createdAt        DateTime        @default(now())
+  organization     Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workOrder        WorkOrder?      @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  vehicle          Vehicle?        @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Restrict)
+  uploadedBy       User            @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  intervention     MachineIntervention? @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Restrict)
+  handover         FleetHandover?  @relation(fields: [organizationId, handoverId], references: [organizationId, id], onDelete: Restrict)
+  inspectionItem   InspectionItem? @relation(fields: [organizationId, workOrderId, inspectionItemId], references: [organizationId, workOrderId, id], onDelete: Restrict)
+
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, vehicleId])
+  @@index([organizationId, workOrderId, inspectionItemId])
+  @@index([organizationId, interventionId])
+  @@index([organizationId, handoverId])
+}
+
+/// Status history: insert only, never edited.
+model WorkOrderTransition {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  workOrderId    String           @db.Uuid
+  fromStatus     WorkOrderStatus?
+  toStatus       WorkOrderStatus
+  reason         String?
+  holdReason     HoldReason?
+  /// null: the customer did it from their link.
+  actorUserId    String?          @db.Uuid
+  at             DateTime         @default(now())
+  workOrder      WorkOrder        @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  actor          User?            @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, workOrderId, at])
+}
+
+model WorkTask {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @db.Uuid
+  workOrderId      String        @db.Uuid
+  description      String
+  status           TaskStatus    @default(PENDING)
+  estimatedMinutes Int?
+  /// Billable: it cannot be worked on until the customer approves it.
+  billable         Boolean       @default(true)
+  /// Moment of the approval covering this task; null if it has yet to be approved.
+  approvedAt       DateTime?
+  /// Job template it came from (informative, without a foreign key); prevents adding the same one twice to the work order.
+  jobTemplateId    String?       @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  workOrder        WorkOrder     @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  assignments      Assignment[]
+  workSessions     WorkSession[]
+
+  @@unique([organizationId, id])
+  /// Target of Assignment's FK: the task has to be from the same work order.
+  @@unique([organizationId, workOrderId, id])
+  @@index([organizationId, workOrderId])
+}
+
+/// Employee authorised on a work order (or on a specific task). It is not a time record.
+/// Uniqueness per work order/task with partial indexes in SQL.
+model Assignment {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @db.Uuid
+  workOrderId      String    @db.Uuid
+  taskId           String?   @db.Uuid
+  employeeId       String    @db.Uuid
+  assignedAt       DateTime  @default(now())
+  assignedByUserId String    @db.Uuid
+  workOrder        WorkOrder @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  task             WorkTask? @relation(fields: [organizationId, workOrderId, taskId], references: [organizationId, workOrderId, id], onDelete: Restrict)
+  employee         Employee  @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  assignedBy       User      @relation(fields: [assignedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, employeeId])
+}
+
+// Phase 3: shifts, clock-ins and work sessions.
+// Attendance and time logged to repairs (WorkSession) are different things.
+
+enum AttendanceSource {
+  APP
+  MANUAL
+}
+
+enum SessionClosingReason {
+  PAUSE
+  TASK_DONE
+  WORK_ORDER_ON_HOLD
+  APPROVAL_REQUIRED
+  CLOCK_OUT
+  BREAK
+  CORRECTION
+}
+
+/// Planned schedule. No overlaps per employee (exclusion in SQL).
+model Shift {
+  id                  String       @id @default(uuid()) @db.Uuid
+  organizationId      String       @db.Uuid
+  employeeId          String       @db.Uuid
+  startAt             DateTime
+  endAt               DateTime
+  plannedBreakMinutes Int          @default(0)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee            Employee     @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, startAt])
+  @@index([organizationId, employeeId, startAt])
+}
+
+/// Clocking in/out. One open clock-in per employee and no overlaps (SQL).
+model Attendance {
+  id              String            @id @default(uuid()) @db.Uuid
+  organizationId  String            @db.Uuid
+  employeeId      String            @db.Uuid
+  clockIn         DateTime
+  clockOut        DateTime?
+  source          AttendanceSource  @default(APP)
+  createdByUserId String            @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee        Employee          @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User              @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  breaks          AttendanceBreak[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId, clockIn])
+  @@index([organizationId, clockIn])
+}
+
+/// Submission of a clock-in, with the key generated by the web app: if repeated because the response did not arrive, it does not clock in twice.
+model ClockRequest {
+  organizationId String       @db.Uuid
+  key            String       @db.Uuid
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, key])
+}
+
+/// Work break within a clock-in. One open break per clock-in (SQL).
+model AttendanceBreak {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  attendanceId   String     @db.Uuid
+  startAt        DateTime
+  endAt          DateTime?
+  attendance     Attendance @relation(fields: [organizationId, attendanceId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, attendanceId])
+}
+
+/// Real productive time on a work order. One active session per employee (partial index)
+/// and no historical overlaps (exclusion constraint), both in SQL.
+model WorkSession {
+  id               String                @id @default(uuid()) @db.Uuid
+  organizationId   String                @db.Uuid
+  employeeId       String                @db.Uuid
+  workOrderId      String                @db.Uuid
+  taskId           String?               @db.Uuid
+  startedAt        DateTime
+  endedAt          DateTime?
+  /// Employee's hourly cost at the start: rate changes do not rewrite the past.
+  costRateSnapshot Decimal               @db.Decimal(10, 2)
+  closingReason    SessionClosingReason?
+  startedByUserId  String                @db.Uuid
+  endedByUserId    String?               @db.Uuid
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee         Employee              @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  workOrder        WorkOrder             @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  task             WorkTask?             @relation(fields: [organizationId, workOrderId, taskId], references: [organizationId, workOrderId, id], onDelete: Restrict)
+  startedBy        User                  @relation("SessionStartedBy", fields: [startedByUserId], references: [id], onDelete: Restrict)
+  endedBy          User?                 @relation("SessionEndedBy", fields: [endedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, employeeId, startedAt])
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, startedAt])
+}
+
+/// Audit of critical changes (e.g. time corrections): previous and new values, reason and author.
+model AuditEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  /// null: the customer did it from their link.
+  actorUserId    String?      @db.Uuid
+  action         String
+  resourceType   String
+  resourceId     String       @db.Uuid
+  reason         String?
+  before         Json?
+  after          Json?
+  at             DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor          User?        @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, resourceType, resourceId])
+  @@index([organizationId, at])
+}
+
+// Phase 4: inventory. Movements are the source of truth; StockBalance is their running total.
+
+enum StockMovementType {
+  ENTRY
+  ADJUST
+  RESERVE
+  RELEASE
+  CONSUME
+  RETURN
+  /// Outgoing: a part returned to the supplier.
+  SUPPLIER_RETURN
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+}
+
+model Product {
+  id                String                    @id @default(uuid()) @db.Uuid
+  organizationId    String                    @db.Uuid
+  /// Normalised to uppercase without spaces. Unique per workshop.
+  sku               String
+  name              String
+  manufacturerRef   String?
+  category          String?
+  /// Unit of measure: ud, l, m, kg…
+  unit              String                    @default("ud")
+  /// Make and model of the part (what the front desk looks up in the manufacturer's catalogue).
+  brand             String?
+  model             String?
+  /// Usual supplier it is bought from.
+  supplierId        String?                   @db.Uuid
+  barcode           String?
+  /// Reference purchase price, before tax. It never appears in the customer's documents.
+  costPrice         Decimal?                  @db.Decimal(10, 2)
+  sellPrice         Decimal                   @db.Decimal(10, 2)
+  minStock          Decimal                   @default(0) @db.Decimal(12, 3)
+  active            Boolean                   @default(true)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  organization      Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplierRef       Supplier?                 @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict)
+  interventionParts MachineInterventionPart[]
+  balance           StockBalance?
+  movements         StockMovement[]
+  reservations      Reservation[]
+  purchaseLines     PurchaseOrderLine[]
+  jobTemplateParts  JobTemplatePart[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, sku])
+  @@index([organizationId, name])
+  @@index([organizationId, supplierId])
+  @@index([organizationId, barcode])
+}
+
+/// Physical stock, reserved stock and weighted average cost. Available = physical − reserved, never negative (CHECK).
+/// It is only updated with atomic UPDATEs in the same transaction as the movement.
+model StockBalance {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  productId      String   @db.Uuid
+  onHand         Decimal  @default(0) @db.Decimal(12, 3)
+  reserved       Decimal  @default(0) @db.Decimal(12, 3)
+  avgCost        Decimal  @default(0) @db.Decimal(12, 4)
+  version        Int      @default(0)
+  updatedAt      DateTime @updatedAt
+  product        Product  @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, productId])
+}
+
+/// Immutable history. onHandDelta and reservedDelta are signed: their sum rebuilds the balance.
+model StockMovement {
+  id                  String               @id @default(uuid()) @db.Uuid
+  organizationId      String               @db.Uuid
+  productId           String               @db.Uuid
+  workOrderId         String?              @db.Uuid
+  reservationId       String?              @db.Uuid
+  interventionId      String?              @db.Uuid
+  /// Entry from receiving a purchase order.
+  purchaseOrderLineId String?              @db.Uuid
+  type                StockMovementType
+  onHandDelta         Decimal              @db.Decimal(12, 3)
+  reservedDelta       Decimal              @db.Decimal(12, 3)
+  /// Unit cost of the movement: purchase cost on entries, the average at the time on consumptions, the original consumption's on returns.
+  unitCost            Decimal?             @db.Decimal(12, 4)
+  reason              String?
+  /// Return → original consumption.
+  referenceId         String?              @db.Uuid
+  idempotencyKey      String?
+  actorUserId         String               @db.Uuid
+  createdAt           DateTime             @default(now())
+  product             Product              @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+  workOrder           WorkOrder?           @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  reservation         Reservation?         @relation(fields: [organizationId, reservationId], references: [organizationId, id], onDelete: Restrict)
+  intervention        MachineIntervention? @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Restrict)
+  purchaseOrderLine   PurchaseOrderLine?   @relation(fields: [organizationId, purchaseOrderLineId], references: [organizationId, id], onDelete: Restrict)
+  reference           StockMovement?       @relation("Returns", fields: [referenceId], references: [id], onDelete: Restrict)
+  returns             StockMovement[]      @relation("Returns")
+  actor               User                 @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  /// Supplier's delivery note the goods came in with.
+  deliveryNoteId      String?              @db.Uuid
+  deliveryNote        DeliveryNote?        @relation(fields: [organizationId, deliveryNoteId], references: [organizationId, id], onDelete: Restrict)
+  /// Sale with an invoice without a work order (CONSUME) or back to the warehouse with its credit note (RETURN).
+  invoiceId           String?              @db.Uuid
+  invoice             Invoice?             @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, productId, createdAt])
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, deliveryNoteId])
+  @@index([organizationId, invoiceId])
+}
+
+/// Part set aside for a work order. Once consumed or released, it no longer subtracts from what is available.
+model Reservation {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  workOrderId    String            @db.Uuid
+  productId      String            @db.Uuid
+  quantity       Decimal           @db.Decimal(12, 3)
+  status         ReservationStatus @default(ACTIVE)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  workOrder      WorkOrder         @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  product        Product           @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+  movements      StockMovement[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, productId, status])
+}
+
+// Phase 5: invoicing. Amounts with Decimal; totals are computed in packages/shared (exact integer arithmetic).
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+}
+
+enum LineKind {
+  LABOR
+  PART
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+/// Versioned quote per work order. Expired = sent with a past validUntil (computed, not stored).
+model Quote {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  workOrderId       String            @db.Uuid
+  version           Int
+  status            QuoteStatus       @default(DRAFT)
+  validUntil        DateTime?
+  subtotal          Decimal           @default(0) @db.Decimal(12, 2)
+  taxTotal          Decimal           @default(0) @db.Decimal(12, 2)
+  total             Decimal           @default(0) @db.Decimal(12, 2)
+  sentAt            DateTime?
+  /// Secret of the customer's link (/presupuesto/<token>); created on sending.
+  publicToken       String?           @unique
+  /// Evidence of the customer's decision: when, who (name given by the customer), how and who recorded it (null: the customer themselves, from the link).
+  decidedAt         DateTime?
+  acceptedByName    String?
+  decisionNote      String?
+  decidedByUserId   String?           @db.Uuid
+  createdByUserId   String            @db.Uuid
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workOrder         WorkOrder         @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  createdBy         User              @relation("QuoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  decidedBy         User?             @relation("QuoteDecidedBy", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+  lines             DocumentLine[]
+  messageDeliveries MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, workOrderId, version])
+}
+
+/// Editable draft; issued = immutable (trigger). A credit note is another invoice pointing to the original one.
+model Invoice {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @db.Uuid
+  /// null on an invoice made by hand, without a work order.
+  workOrderId         String?           @db.Uuid
+  customerId          String            @db.Uuid
+  status              InvoiceStatus     @default(DRAFT)
+  /// F ordinary, R credit notes. Series and number are assigned on issuing.
+  series              String
+  number              Int?
+  issuedAt            DateTime?
+  dueDate             DateTime?
+  rectifiesId         String?           @db.Uuid
+  rectificationReason String?
+  subtotal            Decimal           @default(0) @db.Decimal(12, 2)
+  taxTotal            Decimal           @default(0) @db.Decimal(12, 2)
+  total               Decimal           @default(0) @db.Decimal(12, 2)
+  /// Copies on issuing: the PDF and the data do not change even if the workshop or the customer do.
+  issuer              Json?
+  recipient           Json?
+  pdf                 Bytes?
+  createdByUserId     String            @db.Uuid
+  issuedByUserId      String?           @db.Uuid
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workOrder           WorkOrder?        @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  customer            Customer          @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  rectifies           Invoice?          @relation("Rectification", fields: [organizationId, rectifiesId], references: [organizationId, id], onDelete: Restrict)
+  rectifications      Invoice[]         @relation("Rectification")
+  createdBy           User              @relation("InvoiceCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  issuedBy            User?             @relation("InvoiceIssuedBy", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  lines               DocumentLine[]
+  payments            Payment[]
+  messageDeliveries   MessageDelivery[]
+  billingRecord       BillingRecord?
+  stockMovements      StockMovement[]
+  /// Instalment of a machinery contract: contract and period it covers.
+  fleetContractId     String?           @db.Uuid
+  periodStart         DateTime?         @db.Date
+  periodEnd           DateTime?         @db.Date
+  fleetContract       FleetContract?    @relation(fields: [organizationId, fleetContractId], references: [organizationId, id], onDelete: Restrict)
+  /// Work done on a fleet machine that is charged to the customer.
+  interventionId      String?           @db.Uuid
+  intervention        MachineIntervention? @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, series, number])
+  @@index([organizationId, status, issuedAt])
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, fleetContractId])
+  @@index([organizationId, interventionId])
+}
+
+/// Counter per series and workshop; incremented with an atomic UPDATE inside the issuing transaction.
+model InvoiceSeries {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  code           String
+  lastNumber     Int          @default(0)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, code])
+}
+
+/// Quote or invoice line (exactly one of the two, CHECK). net = quantity × price − discount, to the cent.
+model DocumentLine {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  quoteId        String?  @db.Uuid
+  invoiceId      String?  @db.Uuid
+  position       Int
+  kind           LineKind
+  description    String
+  quantity       Decimal  @db.Decimal(12, 3)
+  unitPrice      Decimal  @db.Decimal(12, 2)
+  discountPct    Decimal  @default(0) @db.Decimal(5, 2)
+  taxRate        Decimal  @db.Decimal(5, 2)
+  net            Decimal  @db.Decimal(12, 2)
+  /// Informative origin (task or product); the line is a copy and does not change if they do.
+  taskId         String?  @db.Uuid
+  productId      String?  @db.Uuid
+  /// Only counts on the credit note of an invoice without a work order: whether the part returns to the warehouse on issuing it.
+  returnsToStock Boolean  @default(false)
+  quote          Quote?   @relation(fields: [organizationId, quoteId], references: [organizationId, id], onDelete: Cascade)
+  invoice        Invoice? @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, quoteId])
+  @@index([organizationId, invoiceId])
+}
+
+model Payment {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @db.Uuid
+  invoiceId       String        @db.Uuid
+  amount          Decimal       @db.Decimal(12, 2)
+  method          PaymentMethod
+  paidAt          DateTime
+  note            String?
+  idempotencyKey  String?
+  createdByUserId String        @db.Uuid
+  createdAt       DateTime      @default(now())
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  invoice         Invoice       @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, invoiceId])
+}
+
+// Purchasing: suppliers, orders and receipt of goods (each received line is a stock entry).
+
+model Supplier {
+  id               String            @id @default(uuid()) @db.Uuid
+  organizationId   String            @db.Uuid
+  name             String
+  taxId            String?
+  email            String?
+  phone            String?
+  contactName      String?
+  /// Usual lead time in days.
+  leadTimeDays     Int?
+  notes            String?
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  purchaseOrders   PurchaseOrder[]
+  products         Product[]
+  /// Usual payment term in days; without it, 30.
+  paymentTermsDays Int?
+  deliveryNotes    DeliveryNote[]
+  invoices         SupplierInvoice[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  number         Int
+  supplierId     String              @db.Uuid
+  status         PurchaseOrderStatus @default(DRAFT)
+  expectedAt     DateTime?
+  notes          String?
+  sentAt         DateTime?
+  createdById    String              @db.Uuid
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier       Supplier            @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict)
+  createdBy      User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lines          PurchaseOrderLine[]
+  /// What was sent to the supplier by email. Leave it out of the lists.
+  pdf            Bytes?
+  messages       MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+}
+
+/// received <= quantity is guaranteed by a CHECK (hand-written migration).
+model PurchaseOrderLine {
+  id              String          @id @default(uuid()) @db.Uuid
+  organizationId  String          @db.Uuid
+  purchaseOrderId String          @db.Uuid
+  productId       String          @db.Uuid
+  quantity        Decimal         @db.Decimal(12, 3)
+  received        Decimal         @default(0) @db.Decimal(12, 3)
+  unitCost        Decimal         @db.Decimal(12, 4)
+  createdAt       DateTime        @default(now())
+  purchaseOrder   PurchaseOrder   @relation(fields: [organizationId, purchaseOrderId], references: [organizationId, id], onDelete: Cascade)
+  product         Product         @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+  movements       StockMovement[]
+  /// Work order waiting for the part: on receipt it is reserved for it.
+  workOrderId     String?         @db.Uuid
+  workOrder       WorkOrder?      @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  /// A part appears only once per order and work order (in SQL, NULLS NOT DISTINCT: also only once without a work order).
+  @@unique([organizationId, purchaseOrderId, productId, workOrderId], map: "PurchaseOrderLine_order_product_workOrder_key")
+  @@index([organizationId, workOrderId])
+  @@index([organizationId, purchaseOrderId])
+}
+
+// VeriFactu: invoicing record, one per issued invoice, chained by fingerprint (SHA-256) within
+// the workshop. The fields store the exact text the fingerprint was computed from. Immutable (trigger).
+// It is not sent to the AEAT: submittedAt stays null (see docs/adr/0008-*).
+model BillingRecord {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  invoiceId      String       @db.Uuid
+  sequence       Int
+  issuerTaxId    String
+  invoiceNumber  String
+  issueDate      String
+  invoiceType    String
+  taxTotal       String
+  total          String
+  previousHash   String?
+  hash           String
+  generatedAt    String
+  qrUrl          String
+  submittedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  invoice        Invoice      @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, invoiceId])
+  @@unique([organizationId, sequence])
+}
+
+enum SignatureKind {
+  RECEPTION
+  DELIVERY
+}
+
+// Customer's signature on a tablet: deposit receipt on reception and acceptance on delivery. Immutable (trigger).
+model WorkOrderSignature {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @db.Uuid
+  workOrderId     String        @db.Uuid
+  kind            SignatureKind
+  signerName      String
+  signerTaxId     String?
+  odometer        Int?
+  damages         String?
+  /// Text of the terms the customer saw when signing.
+  terms           String
+  /// PNG of the stroke.
+  image           Bytes
+  signedAt        DateTime      @default(now())
+  createdByUserId String        @db.Uuid
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workOrder       WorkOrder     @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, workOrderId, kind])
+}
+
+// Customer notifications (docs/adr/0009). The notification type is an enum in code (packages/shared), stored as text.
+
+enum Channel {
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationCategory {
+  APPOINTMENTS
+  VEHICLE_STATUS
+  QUOTES
+  BILLING
+  MAINTENANCE
+  SERVICE
+  FEEDBACK
+  PROMOTIONS
+}
+
+enum NotificationTrigger {
+  EVENT
+  OFFSET
+  BEFORE
+  AFTER
+  MANUAL
+}
+
+enum ConsentSource {
+  DESK
+  TABLET_SIGNATURE
+  LINK
+  UNSUBSCRIBE
+  IMPORT
+}
+
+enum DeliveryStatus {
+  SCHEDULED
+  PENDING
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+  SKIPPED
+}
+
+/// Text of a notification with {{variables}}. Editing raises `version` (the previous text stays in AuditEvent).
+/// One default template per type, channel and language (partial index in SQL).
+model MessageTemplate {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  type           String
+  channel        Channel
+  locale         String
+  name           String
+  /// Email only.
+  subject        String?
+  body           String
+  version        Int                @default(1)
+  /// WhatsApp (phase 3): name of the template approved by Meta, its status and its category.
+  waTemplateName String?
+  waStatus       String?
+  waCategory     String?
+  isDefault      Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  primaryRules   NotificationRule[] @relation("PrimaryTemplate")
+  fallbackRules  NotificationRule[] @relation("FallbackTemplate")
+  deliveries     MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, type, channel])
+}
+
+/// When and through which channel a notification type is sent. Several per type.
+model NotificationRule {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  organizationId     String                 @db.Uuid
+  type               String
+  name               String
+  trigger            NotificationTrigger
+  /// OFFSET: minutes from the event; BEFORE: minutes before the date (appointment, MOT, service); AFTER: minutes after it falls due (invoice).
+  offsetMinutes      Int?
+  primaryChannel     Channel
+  primaryTemplateId  String                 @db.Uuid
+  fallbackChannel    Channel?
+  fallbackTemplateId String?                @db.Uuid
+  /// "HH:mm" sending slot in workshop time; null = no limit.
+  sendFrom           String?
+  sendUntil          String?
+  skipWeekends       Boolean                @default(false)
+  enabled            Boolean                @default(true)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  organization       Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  primaryTemplate    MessageTemplate        @relation("PrimaryTemplate", fields: [organizationId, primaryTemplateId], references: [organizationId, id], onDelete: Restrict)
+  fallbackTemplate   MessageTemplate?       @relation("FallbackTemplate", fields: [organizationId, fallbackTemplateId], references: [organizationId, id], onDelete: Restrict)
+  overrides          CustomerRuleOverride[]
+  deliveries         MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, type])
+}
+
+/// Customer's consent per channel and category. Without a row: transactional yes, FEEDBACK/PROMOTIONS no.
+model CustomerChannelConsent {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  customerId     String               @db.Uuid
+  channel        Channel
+  category       NotificationCategory
+  allowed        Boolean
+  source         ConsentSource
+  recordedAt     DateTime             @default(now())
+  recordedById   String?              @db.Uuid
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer       Customer             @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Cascade)
+  recordedBy     User?                @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, customerId, channel, category])
+}
+
+/// Exception of a rule for a customer: turns it off or on only for them.
+model CustomerRuleOverride {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  customerId     String           @db.Uuid
+  ruleId         String           @db.Uuid
+  enabled        Boolean
+  updatedAt      DateTime         @updatedAt
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer       Customer         @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Cascade)
+  rule           NotificationRule @relation(fields: [organizationId, ruleId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, customerId, ruleId])
+}
+
+/// Notification outbox (replaces EmailDelivery): created in the event's transaction and sent by the worker.
+model MessageDelivery {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  channel           Channel
+  type              String
+  ruleId            String?           @db.Uuid
+  templateId        String?           @db.Uuid
+  templateVersion   Int?
+  customerId        String?           @db.Uuid
+  /// Unique per workshop (type:entity:rule): repeating the event does not create another delivery.
+  dedupeKey         String
+  /// Destination, subject and body as they were sent (filled in on sending).
+  to                String?
+  subject           String?
+  body              String?
+  variables         Json?
+  /// [{ "type": "INVOICE_PDF" }]
+  attachments       Json?
+  scheduledFor      DateTime          @default(now())
+  status            DeliveryStatus    @default(PENDING)
+  skipReason        String?
+  attempts          Int               @default(0)
+  lastError         String?
+  providerMessageId String?
+  /// Channel tried first and why it was not used (e.g. WhatsApp not connected → email).
+  fallbackFrom      Channel?
+  fallbackReason    String?
+  broadcastId       String?           @db.Uuid
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  appointmentId     String?           @db.Uuid
+  workOrderId       String?           @db.Uuid
+  quoteId           String?           @db.Uuid
+  invoiceId         String?           @db.Uuid
+  vehicleId         String?           @db.Uuid
+  purchaseOrderId   String?           @db.Uuid
+  machineOfferId    String?           @db.Uuid
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  purchaseOrder     PurchaseOrder?    @relation(fields: [organizationId, purchaseOrderId], references: [organizationId, id], onDelete: Restrict)
+  machineOffer      MachineOffer?     @relation(fields: [organizationId, machineOfferId], references: [organizationId, id], onDelete: Restrict)
+  rule              NotificationRule? @relation(fields: [organizationId, ruleId], references: [organizationId, id], onDelete: Restrict)
+  template          MessageTemplate?  @relation(fields: [organizationId, templateId], references: [organizationId, id], onDelete: Restrict)
+  customer          Customer?         @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  appointment       Appointment?      @relation(fields: [organizationId, appointmentId], references: [organizationId, id], onDelete: Restrict)
+  workOrder         WorkOrder?        @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  quote             Quote?            @relation(fields: [organizationId, quoteId], references: [organizationId, id], onDelete: Restrict)
+  invoice           Invoice?          @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict)
+  vehicle           Vehicle?          @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Restrict)
+  broadcast         Broadcast?        @relation(fields: [organizationId, broadcastId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, dedupeKey])
+  @@index([status, scheduledFor])
+  @@index([organizationId, purchaseOrderId])
+  @@index([organizationId, machineOfferId])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, customerId, createdAt])
+  @@index([providerMessageId])
+}
+
+/// One-off broadcast (closure, general notice or promotion) to a customer segment. Scheduling it creates one
+/// MessageDelivery per recipient; those without consent or destination are already left in SKIPPED.
+model Broadcast {
+  id              String               @id @default(uuid()) @db.Uuid
+  organizationId  String               @db.Uuid
+  /// SERVICE (general notice) or PROMOTIONS (marketing).
+  category        NotificationCategory
+  subject         String?
+  body            String
+  channel         Channel
+  fallbackChannel Channel?
+  /// ALL, OPEN_WORK_ORDER, RECENT, SELECTED
+  segment         String
+  recentMonths    Int?
+  scheduledFor    DateTime
+  sendFrom        String?
+  sendUntil       String?
+  skipWeekends    Boolean              @default(false)
+  cancelledAt     DateTime?
+  createdById     String?              @db.Uuid
+  createdAt       DateTime             @default(now())
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy       User?                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  deliveries      MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, scheduledFor])
+}
+
+// Courtesy vehicles (cars lent to the customer while theirs is being repaired)
+
+/// Usage status of the courtesy car. "On loan" is not stored: it comes from the open loan.
+enum CourtesyVehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  RETIRED
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  HYBRID
+  ELECTRIC
+  LPG
+}
+
+model CourtesyVehicle {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  /// Normalised like that of customers' vehicles.
+  plate          String
+  vin            String?
+  make           String
+  model          String
+  year           Int?
+  fuelType       FuelType?
+  /// Current kilometres: updated with each return.
+  odometer       Int                   @default(0)
+  status         CourtesyVehicleStatus @default(ACTIVE)
+  notes          String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  loans          CourtesyLoan[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, plate])
+  @@index([organizationId, status])
+}
+
+/// Loan of a courtesy car. Open while `returnedAt` is null; two of the same car never overlap (EXCLUDE in SQL).
+model CourtesyLoan {
+  id                String          @id @default(uuid()) @db.Uuid
+  organizationId    String          @db.Uuid
+  courtesyVehicleId String          @db.Uuid
+  customerId        String          @db.Uuid
+  /// Work order behind the loan (optional: it is also lent without one, e.g. for an appointment).
+  workOrderId       String?         @db.Uuid
+  startAt           DateTime        @default(now())
+  expectedReturnAt  DateTime?
+  returnedAt        DateTime?
+  startOdometer     Int
+  endOdometer       Int?
+  /// Fuel or battery level in %, on departure and on return.
+  startFuel         Int
+  endFuel           Int?
+  notes             String?
+  returnNotes       String?
+  openedById        String          @db.Uuid
+  closedById        String?         @db.Uuid
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  vehicle           CourtesyVehicle @relation(fields: [organizationId, courtesyVehicleId], references: [organizationId, id], onDelete: Restrict)
+  customer          Customer        @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  workOrder         WorkOrder?      @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  openedBy          User            @relation("CourtesyLoanOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  closedBy          User?           @relation("CourtesyLoanClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, courtesyVehicleId, startAt])
+  @@index([organizationId, customerId])
+  @@index([organizationId, workOrderId])
+}
+
+// Machinery fleet (see docs/adr/0010-*)
+
+enum MachineCategory {
+  FORKLIFT
+  PALLET_TRUCK
+  STACKER
+  ELECTRIC_VEHICLE
+  ATTACHMENT
+  OTHER
+}
+
+enum PowerSource {
+  ELECTRIC
+  DIESEL
+  LPG
+  MANUAL
+}
+
+enum MachineStatus {
+  AVAILABLE
+  ON_CONTRACT
+  /// It is back from a rental and nobody has looked at it yet.
+  REVIEW
+  MAINTENANCE
+  SOLD
+  RETIRED
+}
+
+enum ContractType {
+  RENTAL
+  SALE
+  RENTING
+  LEASING
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+enum HandoverKind {
+  DELIVERY
+  RETURN
+}
+
+enum BillingPeriod {
+  DAY
+  WEEK
+  MONTH
+  ONE_OFF
+}
+
+/// Workshop's own machine that is rented, sold or let on a full-service or finance lease.
+model Machine {
+  id              String                @id @default(uuid()) @db.Uuid
+  organizationId  String                @db.Uuid
+  /// Internal fleet number, in uppercase.
+  code            String
+  category        MachineCategory
+  make            String
+  model           String
+  /// Unique per workshop when present (partial index in SQL).
+  serialNumber    String?
+  year            Int?
+  powerSource     PowerSource?
+  capacityKg      Int?
+  hourMeter       Int?
+  acquisitionDate DateTime?             @db.Date
+  acquisitionCost Decimal?              @db.Decimal(12, 2)
+  dailyRate       Decimal?              @db.Decimal(10, 2)
+  monthlyRate     Decimal?              @db.Decimal(10, 2)
+  notes           String?
+  /// ON_CONTRACT and SOLD are set by contracts in their transaction.
+  status          MachineStatus         @default(AVAILABLE)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contracts       FleetContract[]
+  interventions   MachineIntervention[]
+  reviews MachineReview[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+}
+
+/// Contract of a machine with a customer. Two live contracts (draft or active) of the same machine cannot
+/// overlap in dates (EXCLUDE in SQL).
+model FleetContract {
+  id                  String         @id @default(uuid()) @db.Uuid
+  organizationId      String         @db.Uuid
+  number              Int
+  machineId           String         @db.Uuid
+  customerId          String         @db.Uuid
+  type                ContractType
+  status              ContractStatus @default(DRAFT)
+  startDate           DateTime       @db.Date
+  /// Without an end: open rental (or sale).
+  endDate             DateTime?      @db.Date
+  /// Per period, or total for a sale; before tax.
+  amount              Decimal        @db.Decimal(12, 2)
+  billingPeriod       BillingPeriod
+  deposit             Decimal?       @db.Decimal(12, 2)
+  residualValue       Decimal?       @db.Decimal(12, 2)
+  financeCompany      String?
+  includesMaintenance Boolean        @default(false)
+  hourMeterStart      Int?
+  hourMeterEnd        Int?
+  notes               String?
+  activatedAt         DateTime?
+  closedAt            DateTime?
+  createdById         String         @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  organization        Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  machine             Machine        @relation(fields: [organizationId, machineId], references: [organizationId, id], onDelete: Restrict)
+  customer            Customer       @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  createdBy           User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  /// Instalments before this day were already invoiced outside the application.
+  billingFrom         DateTime?      @db.Date
+  invoices            Invoice[]
+  handovers           FleetHandover[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, machineId])
+  @@index([organizationId, customerId])
+  @@index([organizationId, status, endDate])
+}
+
+/// Delivery or return of a contract's machine (docs/adr/0052). Once signed it cannot be changed (trigger); the
+/// signature's fields go all together or not at all (CHECK).
+model FleetHandover {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @db.Uuid
+  contractId      String        @db.Uuid
+  kind            HandoverKind
+  hourMeter       Int?
+  /// Only the points checked: [{ point, result, note }] (`saveHandoverSchema` in shared).
+  checks          Json
+  remarks         String?
+  createdByUserId String        @db.Uuid
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  signerName      String?
+  signerTaxId     String?
+  customerRemarks String?
+  terms           String?
+  /// PNG of the stroke.
+  image           Bytes?
+  signedAt        DateTime?
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contract        FleetContract @relation(fields: [organizationId, contractId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  photos          Attachment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, contractId, kind])
+}
+
+/// Repair or maintenance of a fleet machine (see docs/adr/0011-*).
+model MachineIntervention {
+  id             String                          @id @default(uuid()) @db.Uuid
+  organizationId String                          @db.Uuid
+  number         Int
+  machineId      String                          @db.Uuid
+  /// Who the job is for: the active contract's customer when recording it, or the one chosen.
+  customerId     String?                         @db.Uuid
+  kind           InterventionKind
+  status         InterventionStatus              @default(PLANNED)
+  /// Where the work is done.
+  place          InterventionPlace               @default(WORKSHOP)
+  /// Address or kilometre marker when it is not in the workshop.
+  placeDetail    String?
+  /// Planned day (scheduled maintenance or pending repair).
+  plannedFor     DateTime?                       @db.Date
+  startedAt      DateTime?
+  completedAt    DateTime?
+  /// Breakdown or reason for the maintenance, as reported.
+  fault          String
+  /// Diagnosis and work done.
+  work           String?
+  /// Who reported it: a workshop employee...
+  reportedById   String?                         @db.Uuid
+  /// ...or someone from outside (customer, driver), by name.
+  reportedByName String?
+  /// The machine's hour meter at the time of the intervention.
+  hourMeter      Int?
+  /// Labour in minutes, by hand (logged time lives in WorkSession, which belongs to work orders).
+  minutes        Int?
+  /// External cost (another workshop, recovery truck, travel), before tax.
+  externalCost   Decimal?                        @db.Decimal(12, 2)
+  /// Day of the next maintenance, which creates the next planned intervention.
+  nextDueOn      DateTime?                       @db.Date
+  /// Hours of use at which this maintenance is due; `nextDue*` is the following one.
+  dueHours Int?
+  nextDueHours   Int?
+  notes          String?
+  createdById    String                          @db.Uuid
+  createdAt      DateTime                        @default(now())
+  updatedAt      DateTime                        @updatedAt
+  organization   Organization                    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  machine        Machine                         @relation(fields: [organizationId, machineId], references: [organizationId, id], onDelete: Cascade)
+  reportedBy     Employee?                       @relation("InterventionReporter", fields: [organizationId, reportedById], references: [organizationId, id], onDelete: Restrict)
+  createdBy      User                            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  technicians    MachineInterventionTechnician[]
+  parts          MachineInterventionPart[]
+  movements      StockMovement[]
+  customer       Customer?                       @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  signature      MachineInterventionSignature?
+  attachments    Attachment[]
+  invoices       Invoice[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, machineId, status])
+  @@index([organizationId, status, plannedFor])
+}
+
+/// Customer's signature on the job sheet. It is taken with the intervention closed, so what was signed no longer changes; immutable by trigger.
+model MachineInterventionSignature {
+  id              String              @id @default(uuid()) @db.Uuid
+  organizationId  String              @db.Uuid
+  interventionId  String              @db.Uuid
+  signerName      String
+  signerTaxId     String?
+  remarks         String?
+  /// Text the customer saw when signing.
+  terms           String
+  /// PNG of the stroke.
+  image           Bytes
+  signedAt        DateTime            @default(now())
+  createdByUserId String              @db.Uuid
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  intervention    MachineIntervention @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User                @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, interventionId])
+}
+
+/// Who did the job: there can be several.
+model MachineInterventionTechnician {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  interventionId String              @db.Uuid
+  employeeId     String              @db.Uuid
+  /// That employee's minutes, if broken down.
+  minutes        Int?
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  intervention   MachineIntervention @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Cascade)
+  employee       Employee            @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, interventionId, employeeId])
+}
+
+/// Parts used, with their cost at the time; closing the intervention takes them out of the warehouse.
+model MachineInterventionPart {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  interventionId String              @db.Uuid
+  productId      String              @db.Uuid
+  quantity       Decimal             @db.Decimal(12, 3)
+  /// Average cost when consuming it; null while it is planned.
+  unitCost       Decimal?            @db.Decimal(12, 4)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  intervention   MachineIntervention @relation(fields: [organizationId, interventionId], references: [organizationId, id], onDelete: Cascade)
+  product        Product             @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, interventionId, productId])
+}
+
+enum InterventionKind {
+  REPAIR
+  MAINTENANCE
+}
+
+enum InterventionStatus {
+  PLANNED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum InterventionPlace {
+  WORKSHOP
+  CUSTOMER_SITE
+  ROADSIDE
+}
+
+/// Supplier delivery note. Its lines are the stock entries (StockMovement) that arrived with it.
+model DeliveryNote {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  /// Internal number (AC-00001).
+  number         Int
+  supplierId     String               @db.Uuid
+  /// Number of the supplier's delivery note, if it has one.
+  reference      String?
+  receivedOn     DateTime             @db.Date
+  notes          String?
+  createdById    String               @db.Uuid
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier       Supplier             @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict)
+  createdBy      User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  movements      StockMovement[]
+  invoiceLine    SupplierInvoiceLine?
+  /// Return to the supplier of what arrived with that other delivery note: its movements leave the warehouse and its amount is negative.
+  returnOfId     String?              @db.Uuid
+  returnOf       DeliveryNote?        @relation("Returns", fields: [organizationId, returnOfId], references: [organizationId, id], onDelete: Restrict)
+  returns        DeliveryNote[]       @relation("Returns")
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@unique([organizationId, supplierId, reference])
+  @@index([organizationId, returnOfId])
+}
+
+enum SupplierInvoiceStatus {
+  DRAFT
+  POSTED
+}
+
+/// Invoice received from a supplier (account payable). Once registered (POSTED) it no longer changes, unless reopened without payments.
+model SupplierInvoice {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  supplierId     String                @db.Uuid
+  /// The supplier's invoice number.
+  number         String
+  status         SupplierInvoiceStatus @default(DRAFT)
+  issueDate      DateTime              @db.Date
+  dueDate        DateTime              @db.Date
+  notes          String?
+  subtotal       Decimal               @default(0) @db.Decimal(12, 2)
+  taxTotal       Decimal               @default(0) @db.Decimal(12, 2)
+  total          Decimal               @default(0) @db.Decimal(12, 2)
+  /// Sum of its payments: updated in the transaction that records each one.
+  paid           Decimal               @default(0) @db.Decimal(12, 2)
+  createdById    String                @db.Uuid
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier       Supplier              @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict)
+  createdBy      User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lines          SupplierInvoiceLine[]
+  payments       SupplierPayment[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, supplierId, number])
+  @@index([organizationId, status, dueDate])
+}
+
+model SupplierInvoiceLine {
+  id                String          @id @default(uuid()) @db.Uuid
+  organizationId    String          @db.Uuid
+  supplierInvoiceId String          @db.Uuid
+  /// Delivery note invoiced on this line; each delivery note, on a single invoice.
+  deliveryNoteId    String?         @db.Uuid
+  concept           String
+  base              Decimal         @db.Decimal(12, 2)
+  taxRate           Decimal         @db.Decimal(5, 2)
+  /// Tax amount as it comes on the invoice (it may differ by cents from the computed one).
+  tax               Decimal         @db.Decimal(12, 2)
+  createdAt         DateTime        @default(now())
+  invoice           SupplierInvoice @relation(fields: [organizationId, supplierInvoiceId], references: [organizationId, id], onDelete: Cascade)
+  deliveryNote      DeliveryNote?   @relation(fields: [organizationId, deliveryNoteId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, deliveryNoteId])
+  @@index([organizationId, supplierInvoiceId])
+}
+
+model SupplierPayment {
+  id                String          @id @default(uuid()) @db.Uuid
+  organizationId    String          @db.Uuid
+  supplierInvoiceId String          @db.Uuid
+  amount            Decimal         @db.Decimal(12, 2)
+  method            PaymentMethod
+  paidAt            DateTime
+  note              String?
+  idempotencyKey    String
+  createdById       String          @db.Uuid
+  createdAt         DateTime        @default(now())
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  invoice           SupplierInvoice @relation(fields: [organizationId, supplierInvoiceId], references: [organizationId, id], onDelete: Restrict)
+  createdBy         User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, supplierInvoiceId])
+}
+
+// Analytics dashboards built by each user (see docs/adr/0017-*)
+
+/// `widgets` is the ordered list of cards (`widgetSchema` in packages/shared): read and stored whole with its dashboard.
+/// A single home dashboard per user and workshop (partial index in SQL).
+model Dashboard {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  ownerUserId    String       @db.Uuid
+  name           String
+  /// Seen by the other users with analytics; only its owner changes it.
+  shared         Boolean      @default(false)
+  isHome         Boolean      @default(false)
+  widgets        Json         @default("[]")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  owner          User         @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, ownerUserId])
+}
+
+/// Workshop's AI (docs/adr/0018). Without a row or a provider, the assistant is off.
+model AiSettings {
+  organizationId String       @id @db.Uuid
+  provider       String?
+  model          String?
+  /// Provider key encrypted with AI_SECRET_KEY. A local model has none.
+  encryptedKey   String?
+  /// Lets users connect their own AI applications through MCP.
+  mcpEnabled     Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+}
+
+/// Personal key for the MCP server: it acts as its user in their workshop and is only valid on that route.
+model McpKey {
+  /// Public part of the key; of the whole key only the SHA-256 fingerprint is stored.
+  id             String     @id
+  organizationId String     @db.Uuid
+  userId         String     @db.Uuid
+  name           String
+  hash           String
+  expiresAt      DateTime
+  lastUsedAt     DateTime?
+  createdAt      DateTime   @default(now())
+  membership     Membership @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@index([organizationId, userId])
+}
+
+enum CatalogType {
+  MANUAL_PALLET_TRUCK
+  ELECTRIC_PALLET_TRUCK
+  STACKER
+  COUNTERBALANCE_3W
+  COUNTERBALANCE_4W
+  REACH_TRUCK
+  ORDER_PICKER
+  ROUGH_TERRAIN
+  OTHER
+}
+
+enum CatalogEnvironment {
+  INDOOR
+  OUTDOOR
+  BOTH
+}
+
+enum CatalogNoteKind {
+  RECOMMEND
+  AVOID
+}
+
+/// Model the workshop can offer (ADR 0020). The machines it has are `Machine`.
+model CatalogModel {
+  id              String              @id @default(uuid()) @db.Uuid
+  organizationId  String              @db.Uuid
+  brand           String
+  series          String?
+  model           String
+  type            CatalogType
+  power           PowerSource?
+  environment     CatalogEnvironment?
+  /// Rated: with the mast lowered and the load at `loadCenterMm`.
+  capacityKg      Int
+  loadCenterMm    Int?
+  maxLiftMm       Int?
+  loweredMastMm   Int?
+  widthMm         Int?
+  turningRadiusMm Int?
+  aisleMm         Int?
+  weightKg        Int?
+  /// One "height mm: kg" line per step (`residualLoads` in shared).
+  residualLoads   String?
+  specs           String?
+  /// Where the data comes from; there is no sheet without a source.
+  sourceName      String
+  sourceUrl       String?
+  checkedOn       DateTime            @db.Date
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  notes           CatalogNote[]
+  offerLines      MachineOfferLine[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, brand, model])
+}
+
+enum MachineOfferStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+/// Offer of catalogue machines to a customer (docs/adr/0069). `pdf` is what was sent to them: stored on sending it.
+model MachineOffer {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  number         Int
+  customerId     String                @db.Uuid
+  status         MachineOfferStatus    @default(DRAFT)
+  validUntil     DateTime              @db.Date
+  notes          String?
+  /// Day to call again; only while it is open.
+  nextContactOn  DateTime?             @db.Date
+  sentAt         DateTime?
+  decidedAt      DateTime?
+  decisionNote   String?
+  pdf            Bytes?
+  createdById    String                @db.Uuid
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer       Customer              @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  createdBy      User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lines          MachineOfferLine[]
+  contacts       MachineOfferContact[]
+  messages       MessageDelivery[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, customerId])
+  @@index([organizationId, status, nextContactOn])
+}
+
+/// A proposal: a model with its operation and price. The same model can appear twice (sale and full-service lease).
+model MachineOfferLine {
+  id                  String        @id @default(uuid()) @db.Uuid
+  organizationId      String        @db.Uuid
+  offerId             String        @db.Uuid
+  position            Int
+  modelId             String        @db.Uuid
+  type                ContractType
+  quantity            Int           @default(1)
+  /// For each machine, per period (or total, for a sale), before tax.
+  amount              Decimal       @db.Decimal(12, 2)
+  billingPeriod       BillingPeriod
+  months              Int?
+  includesMaintenance Boolean       @default(false)
+  details             String?
+  offer               MachineOffer  @relation(fields: [organizationId, offerId], references: [organizationId, id], onDelete: Cascade)
+  model               CatalogModel  @relation(fields: [organizationId, modelId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, offerId, position])
+  @@index([organizationId, modelId])
+}
+
+/// Each follow-up call or visit. Not edited.
+model MachineOfferContact {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  offerId        String       @db.Uuid
+  text           String
+  createdById    String       @db.Uuid
+  createdAt      DateTime     @default(now())
+  offer          MachineOffer @relation(fields: [organizationId, offerId], references: [organizationId, id], onDelete: Cascade)
+  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, offerId, createdAt])
+}
+
+/// The workshop's own criterion: when to recommend a model and when not to.
+model CatalogNote {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  modelId        String          @db.Uuid
+  kind           CatalogNoteKind @default(RECOMMEND)
+  text           String
+  /// Applies to all the models of the same make and range.
+  wholeSeries    Boolean         @default(false)
+  authorUserId   String          @db.Uuid
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  model          CatalogModel    @relation(fields: [organizationId, modelId], references: [organizationId, id], onDelete: Cascade)
+  author         User            @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, modelId])
+}
+
+/// Conversation with the assistant (docs/adr/0019). Private to its owner unless they share it with the workshop.
+model Chat {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  ownerUserId    String        @db.Uuid
+  title          String
+  shared         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  /// Last question or answer: changing the title or sharing it does not move it in the list.
+  lastMessageAt  DateTime      @default(now())
+  owner          Membership    @relation(fields: [organizationId, ownerUserId], references: [organizationId, userId], onDelete: Cascade)
+  messages       ChatMessage[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, ownerUserId, lastMessageAt])
+}
+
+model ChatMessage {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  chatId         String   @db.Uuid
+  /// `user` or `assistant` (CHECK).
+  role           String
+  /// Text, charts and which tools were used, as the web app paints them.
+  parts          Json
+  /// Permissions with which what it says was obtained: without all of them, it is not shown.
+  needs          String[]
+  createdAt      DateTime @default(now())
+  chat           Chat     @relation(fields: [organizationId, chatId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, chatId, createdAt])
+}
+
+/// New record or edit proposed by an AI (docs/adr/0021). It changes nothing until that person saves it from the web app.
+model AssistantChange {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  userId         String     @db.Uuid
+  recordType     String
+  /// null: it is a new record not saved yet.
+  recordId       String?    @db.Uuid
+  /// Name of the record being edited.
+  label          String?
+  input          Json
+  /// Values it had when proposing it: if they have changed, it is no longer saved.
+  before         Json?
+  /// What the person is shown, field by field.
+  rows           Json
+  /// PENDING, SAVED or DISCARDED (CHECK).
+  status         String     @default("PENDING")
+  createdAt      DateTime   @default(now())
+  decidedAt      DateTime?
+  owner          Membership @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@index([organizationId, userId, status, createdAt])
+}
+
+// Job templates (docs/adr/0040) and inspection sheet (docs/adr/0041).
+
+/// A job that repeats itself (oil change, brakes…): adding it to a work order creates its tasks, reserves its parts and quotes them.
+model JobTemplate {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  /// Unique per workshop, case-insensitive (index in SQL).
+  name           String
+  description    String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  tasks          JobTemplateTask[]
+  parts          JobTemplatePart[]
+
+  @@unique([organizationId, id])
+}
+
+model JobTemplateTask {
+  id               String      @id @default(uuid()) @db.Uuid
+  organizationId   String      @db.Uuid
+  templateId       String      @db.Uuid
+  description      String
+  estimatedMinutes Int
+  createdAt        DateTime    @default(now())
+  template         JobTemplate @relation(fields: [organizationId, templateId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, templateId])
+}
+
+model JobTemplatePart {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  templateId     String      @db.Uuid
+  productId      String      @db.Uuid
+  quantity       Decimal     @db.Decimal(12, 3)
+  createdAt      DateTime    @default(now())
+  template       JobTemplate @relation(fields: [organizationId, templateId], references: [organizationId, id], onDelete: Cascade)
+  product        Product     @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, templateId, productId])
+  @@index([organizationId, productId])
+}
+
+enum InspectionResult {
+  OK
+  SOON
+  URGENT
+}
+
+/// Inspection sheet of a work order (one per work order). The customer sees it in their quote's link once finished.
+model Inspection {
+  id               String           @id @default(uuid()) @db.Uuid
+  organizationId   String           @db.Uuid
+  workOrderId      String           @db.Uuid
+  /// null: in progress, only the workshop sees it. Finished, it does not change without reopening it.
+  finishedAt       DateTime?
+  finishedByUserId String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workOrder        WorkOrder        @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Restrict)
+  finishedBy       User?            @relation(fields: [finishedByUserId], references: [id], onDelete: Restrict)
+  items            InspectionItem[]
+
+  @@unique([organizationId, workOrderId])
+}
+
+/// Checked point: one from the built-in list (`point`) or one written by hand (`name`), exactly one of the two (CHECK).
+model InspectionItem {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  workOrderId    String            @db.Uuid
+  position       Int
+  point          String?
+  name           String?
+  /// null: unchecked; it is not shown to the customer.
+  result         InspectionResult?
+  note           String?
+  inspection     Inspection        @relation(fields: [organizationId, workOrderId], references: [organizationId, workOrderId], onDelete: Cascade)
+  photos         Attachment[]
+
+  /// Target of Attachment's FK: the photo has to be from the same work order.
+  @@unique([organizationId, workOrderId, id])
+}
+
+/// Status of the server's backups (docs/adr/0023). A single row (CHECK), written by infra/backup.sh.
+model BackupStatus {
+  id          Int       @id @default(1)
+  lastOkAt    DateTime?
+  lastSize    BigInt?
+  lastErrorAt DateTime?
+  /// The chosen folder (BACKUP_DIR). Null: nobody chose it and they stay next to the program, on its same disk.
+  folder      String?
+}
+
+/// Notice inside the application for a person in the workshop (docs/adr/0072). One row per recipient.
+model StaffNotice {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  membershipId   String       @db.Uuid
+  /// STAFF_NOTICE_KINDS in packages/shared.
+  kind           String
+  /// null: an appointment requested online, which has no order yet.
+  workOrderId    String?      @db.Uuid
+  /// What completes the text (plate, who…); the web app puts the sentence in each person's language.
+  data           Json
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+  /// Only in those scheduled by the worker: the same notice is not repeated to the same person.
+  dedupeKey      String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  membership     Membership   @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Cascade)
+  workOrder      WorkOrder?   @relation(fields: [organizationId, workOrderId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([membershipId, dedupeKey])
+  @@index([organizationId, membershipId, createdAt])
+  @@index([createdAt])
+}
+
+/// A type of internal notice the workshop has turned off; without a row, it is on. See docs/adr/0072.
+model StaffNoticeMute {
+  organizationId String       @db.Uuid
+  kind           String
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, kind])
+}
+
+enum ReviewVerdict {
+  FIT
+  UNFIT
+}
+
+/// Periodic review of a forklift belonging to the workshop or a customer; once finished, it does not change (trigger). See docs/adr/0055.
+model MachineReview {
+  id              String         @id @default(uuid()) @db.Uuid
+  organizationId  String         @db.Uuid
+  number          Int
+  /// One of the two: a fleet machine or a customer's machine (`Vehicle.kind` MACHINE).
+  machineId       String?        @db.Uuid
+  vehicleId       String?        @db.Uuid
+  hourMeter       Int?
+  /// Points checked: `ReviewCheck[]` in shared.
+  checks          Json           @default("[]")
+  remarks         String?
+  verdict         ReviewVerdict?
+  reviewedOn      DateTime?      @db.Date
+  nextDueOn       DateTime?      @db.Date
+  closedAt        DateTime?
+  createdByUserId String         @db.Uuid
+  closedByUserId  String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  machine         Machine?       @relation(fields: [organizationId, machineId], references: [organizationId, id], onDelete: Restrict)
+  vehicle         Vehicle?       @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User           @relation("ReviewCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  closedBy        User?          @relation("ReviewCloser", fields: [closedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, machineId])
+  @@index([organizationId, vehicleId])
+  @@index([organizationId, nextDueOn])
+}
+
+/// Day the workshop closes: public holiday, bridge day or everyone's holidays (docs/adr/0073).
+model Holiday {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  date           DateTime     @db.Date
+  name           String
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date])
+}
+
+enum AbsenceKind {
+  VACATION
+  LEAVE
+  SICK
+  OTHER
+}
+
+enum AbsenceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
+/// Days an employee is away, both included. No overlaps between requested and approved ones (SQL).
+model Absence {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @db.Uuid
+  employeeId      String        @db.Uuid
+  kind            AbsenceKind
+  status          AbsenceStatus
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date
+  note            String?
+  createdByUserId String        @db.Uuid
+  decidedByUserId String?       @db.Uuid
+  decidedAt       DateTime?
+  decisionNote    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee        Employee      @relation(fields: [organizationId, employeeId], references: [organizationId, id], onDelete: Restrict)
+  createdBy       User          @relation("AbsenceCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  decidedBy       User?         @relation("AbsenceDecidedBy", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, startDate])
+  @@index([organizationId, employeeId, startDate])
+}

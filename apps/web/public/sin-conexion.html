@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sin conexión · MotorOps</title>
+    <script>
+      try {
+        var saved = localStorage.getItem("theme");
+        if (saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.className = "dark";
+        document.documentElement.style.fontSize = { large: "112.5%", xlarge: "125%" }[localStorage.getItem("text")] || "";
+      } catch (e) {}
+    </script>
+    <style>
+      :root { color-scheme: light; --bg: #f5f5f6; --fg: #1a1a1a; --muted: #5c5c5c; --soft: #fdeee4; --signal: #c2410c; --primary: #1d4ed8; --on-primary: #fff; }
+      .dark { color-scheme: dark; --bg: #111113; --fg: #ececed; --muted: #b3b3b3; --soft: #3d261b; --signal: #fb923c; --primary: #8ab0ff; --on-primary: #10182c; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 1rem/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+      main { display: grid; gap: 0.875rem; justify-items: start; max-width: 30rem; padding: 2rem 1.25rem; }
+      .icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 0.75rem; background: var(--soft); color: var(--signal); }
+      h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
+      p { margin: 0; color: var(--muted); }
+      #clocks { padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--soft); color: var(--fg); }
+      button { margin-top: 0.5rem; min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 0.5rem; background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+      button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main role="alert">
+      <span class="icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2.01-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20" /></svg>
+      </span>
+      <h1 id="title">No hay conexión</h1>
+      <p id="text">Este aparato no llega a MotorOps. Comprueba el wifi o los datos: la página se abrirá sola en cuanto vuelva la conexión.</p>
+      <p id="clocks" hidden></p>
+      <button id="retry" type="button">Reintentar</button>
+    </main>
+    <script>
+      // Without a network there is no server to choose the language: they are all here.
+      var es = { one: "Hay 1 fichaje guardado en este aparato. No se pierde: se enviará cuando vuelva la conexión.", many: "Hay {n} fichajes guardados en este aparato. No se pierden: se enviarán cuando vuelva la conexión." };
+      var en = {
+        title: "No connection",
+        text: "This device cannot reach MotorOps. Check the wifi or mobile data: the page will open by itself as soon as the connection is back.",
+        retry: "Try again",
+        one: "There is 1 clocking stored on this device. It is not lost: it will be sent when the connection is back.",
+        many: "There are {n} clockings stored on this device. They are not lost: they will be sent when the connection is back.",
+        page: "No connection · MotorOps",
+      };
+      var ca = {
+        page: "Sense connexió · MotorOps",
+        title: "No hi ha connexió",
+        text: "Aquest aparell no arriba a MotorOps. Comprova el wifi o les dades: la pàgina s'obrirà sola quan torni la connexió.",
+        retry: "Torna-ho a provar",
+        one: "Hi ha 1 fitxatge desat en aquest aparell. No es perd: s'enviarà quan torni la connexió.",
+        many: "Hi ha {n} fitxatges desats en aquest aparell. No es perden: s'enviaran quan torni la connexió.",
+      };
+      var texts = es;
+      var locale = (/(?:^|; )locale=(ca|en)/.exec(document.cookie) || [])[1];
+      if (locale) {
+        texts = { ca: ca, en: en }[locale];
+        document.documentElement.lang = locale;
+        document.title = texts.page;
+        ["title", "text", "retry"].forEach(function (id) { document.getElementById(id).textContent = texts[id]; });
+      }
+      // Stored by apps/web/src/lib/clock-queue.ts.
+      try {
+        var n = 0;
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (key.indexOf("clock-queue:") === 0) n += JSON.parse(localStorage.getItem(key)).filter(function (c) { return c.error === undefined; }).length;
+        }
+        if (n) {
+          var box = document.getElementById("clocks");
+          box.textContent = n === 1 ? texts.one : texts.many.replace("{n}", n);
+          box.hidden = false;
+        }
+      } catch (e) {}
+      function reload() { location.reload(); }
+      document.getElementById("retry").onclick = reload;
+      addEventListener("online", reload);
+      // `online` only says there is a network, not that the server can be reached (and with the network up, the server itself may be down).
+      setInterval(function () { fetch("/api/v1/health", { cache: "no-store" }).then(function (r) { if (r.ok) reload(); }, function () {}); }, 4000);
+    </script>
+  </body>
+</html>

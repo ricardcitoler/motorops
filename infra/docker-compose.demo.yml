@@ -1,0 +1,70 @@
+# Full demo in containers, with fictional data: docker compose -f infra/docker-compose.demo.yml up --build
+# Web http://localhost:3000 · Mailpit http://localhost:8025 (other ports: DEMO_WEB_PORT and DEMO_MAIL_PORT). Do not use these credentials outside the demo.
+name: motorops-demo
+
+x-app: &app
+  build: { context: .., args: { API_URL: http://api:3001 } }
+  image: motorops-demo
+  # It can neither gain permissions nor use the kernel ones Docker gives by default.
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &env
+    DATABASE_URL: postgresql://motorops:motorops-demo-db@postgres:5432/motorops
+    REDIS_URL: redis://redis:6379
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+    MAIL_FROM: MotorOps demo <facturas@motorops.test>
+    API_PORT: "3001"
+    API_URL: http://api:3001
+    WEB_ORIGIN: http://localhost:${DEMO_WEB_PORT:-3000}
+    SEED_PASSWORD: motorops-demo
+    # AI assistant (optional, docs/adr/0018): without them it is not offered.
+    AI_SECRET_KEY: ${AI_SECRET_KEY:-}
+    AI_LOCAL_URL: ${AI_LOCAL_URL:-}
+    # Second factor (optional, docs/adr/0024): without it, it is not offered.
+    TOTP_SECRET_KEY: ${TOTP_SECRET_KEY:-}
+    NODE_ENV: production
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment: { POSTGRES_USER: motorops, POSTGRES_PASSWORD: motorops-demo-db, POSTGRES_DB: motorops }
+    volumes: [demo-pgdata:/var/lib/postgresql]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U motorops"], interval: 5s, retries: 10 }
+
+  redis:
+    image: redis:8.12.2-alpine
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:${DEMO_MAIL_PORT:-8025}:8025"]
+
+  # Migrations and seed (idempotent) before starting the API.
+  setup:
+    <<: *app
+    command: sh -c "pnpm --filter @motorops/db exec prisma migrate deploy && cd apps/api && pnpm exec tsx scripts/seed.ts"
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *app
+    working_dir: /app/apps/api
+    command: node dist/main.js
+    environment: { <<: *env, API_HOST: 0.0.0.0 }
+    depends_on: { setup: { condition: service_completed_successfully }, redis: { condition: service_started } }
+
+  worker:
+    <<: *app
+    working_dir: /app/apps/worker
+    command: node dist/main.js
+    depends_on: { setup: { condition: service_completed_successfully }, redis: { condition: service_started } }
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: node server.mjs
+    environment: { <<: *env, HOST: 0.0.0.0 }
+    ports: ["127.0.0.1:${DEMO_WEB_PORT:-3000}:3000"]
+    depends_on: [api]
+
+volumes:
+  demo-pgdata:

@@ -1,4 +1,4 @@
-import { overlapMs, zonedToUtc } from '@motorops/shared';
+import { leftOpen, overlapMs, zonedToUtc } from '@motorops/shared';
 
 // Durations = real difference between UTC instants; days are cut in the workshop's time zone.
 describe('times: midnight and clock change (Europe/Madrid)', () => {
@@ -31,5 +31,12 @@ describe('times: midnight and clock change (Europe/Madrid)', () => {
   it('an open session counts up to now', () => {
     const now = new Date('2026-12-17T10:00:00Z');
     expect(overlapMs('2026-12-17T09:00:00Z', null, '2026-12-17T00:00:00Z', '2026-12-18T00:00:00Z', now)).toBe(h);
+  });
+
+  it('an open session is left open from the next day in the workshop on, not before', () => {
+    const open = { startedAt: '2026-12-17T22:30:00Z', endedAt: null };
+    expect(leftOpen(open, tz, new Date('2026-12-17T22:50:00Z'))).toBe(false);
+    expect(leftOpen(open, tz, new Date('2026-12-17T23:10:00Z'))).toBe(true);
+    expect(leftOpen({ ...open, endedAt: '2026-12-17T22:40:00Z' }, tz, new Date('2026-12-19T10:00:00Z'))).toBe(false);
   });
 });

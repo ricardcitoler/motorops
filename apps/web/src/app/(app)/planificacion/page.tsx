@@ -8,6 +8,7 @@ import {
   can,
   dateInZone,
   formatDuration,
+  leftOpen,
   overlapMs,
   zonedToUtc,
   type AttendanceDto,
@@ -29,7 +30,10 @@ import { pageTitle } from "@/i18n/metadata";
 
 export const generateMetadata = pageTitle("planning");
 
-const HOUR = 56; // px per hour in the day view
+// Day view, in rem so that it grows with the text size each person picks.
+const HOUR = 3.5; // an hour, at least
+const BLOCK = 2.625; // the shortest job: two lines of text and the gap to the next one
+const TALL = 3.625; // from here on the time has its own line
 const WEEK_FROM = 6; // span of the daily bar in the week view
 const WEEK_TO = 22;
 
@@ -103,12 +107,31 @@ async function Planning({ searchParams }: Pick<PageProps<"/planificacion">, "sea
   );
 }
 
+/**
+ * Minute of the day → rem from the top. An hour measures HOUR, but time stretches where a job would be too short to read:
+ * all columns share the scale, so what happened at the same time stays level and nothing covers anything.
+ */
+function dayScale(from: number, to: number, jobs: { start: number; end: number }[]) {
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => (from + i) * 60);
+  const points = [...new Set([...hours, ...jobs.flatMap((j) => [j.start, j.end])])].sort((a, b) => a - b);
+  const top = new Map([[points[0], 0]]);
+  for (let i = 1; i < points.length; i++) {
+    const natural = top.get(points[i - 1])! + ((points[i] - points[i - 1]) / 60) * HOUR;
+    top.set(points[i], Math.max(natural, ...jobs.filter((j) => j.end === points[i] && j.start < j.end).map((j) => top.get(j.start)! + BLOCK)));
+  }
+  return (minute: number) => {
+    const i = Math.max(1, points.findIndex((p) => p >= minute));
+    const [a, b] = [points[i - 1], points[i]];
+    return top.get(a)! + ((minute - a) / (b - a)) * (top.get(b)! - top.get(a)!);
+  };
+}
+
 function DayView({
   timeOff,
   date,
   employees,
-  attendance,
-  sessions,
+  attendance: allAttendance,
+  sessions: allSessions,
   timeZone,
   now,
   live,
@@ -124,19 +147,31 @@ function DayView({
 }) {
   const dayStart = Date.parse(zonedToUtc(`${date}T00:00`, timeZone));
   const dayEnd = Date.parse(zonedToUtc(`${addDays(date, 1)}T00:00`, timeZone));
+  // What is still open also comes for the days ahead, where it has not happened yet.
+  const attendance = allAttendance.filter((a) => a.clockOut || +now > dayStart);
+  const sessions = allSessions.filter((s) => s.endedAt || +now > dayStart);
   // ponytail: minutes since midnight on a continuous clock; on the day the clocks change, blocks are shifted by an hour.
-  const minute = (iso: string | null) => (Math.min(Math.max(iso ? Date.parse(iso) : +now, dayStart), dayEnd) - dayStart) / 60_000;
-  const marks = [...attendance.flatMap((a) => [a.clockIn, a.clockOut]), ...sessions.flatMap((s) => [s.startedAt, s.endedAt]), ...(live ? [now.toISOString()] : [])]
-    .filter((x): x is string => !!x)
-    .map(minute);
-  const from = Math.min(7, ...marks.map((m) => Math.floor(m / 60)));
-  const to = Math.max(19, ...marks.map((m) => Math.ceil(m / 60)));
-  const y = (iso: string | null) => ((minute(iso) - from * 60) / 60) * HOUR;
-  const height = (to - from) * HOUR;
+  const at = (time: string | Date) => (Math.min(Math.max(+new Date(time), dayStart), dayEnd) - dayStart) / 60_000;
+  const rows = [...attendance.map((a) => [a.clockIn, a.clockOut] as const), ...sessions.map((s) => [s.startedAt, s.endedAt] as const)];
+  // Something left open on an earlier day does not stretch this one back to midnight.
+  const starts = [...rows.filter(([start, end]) => end || Date.parse(start) >= dayStart).map(([start]) => at(start)), ...(live ? [at(now)] : [])];
+  const ends = [...rows.flatMap(([, end]) => (end ? [at(end)] : [])), ...(live ? [at(now)] : [])];
+  const from = Math.min(7, ...starts.map((m) => Math.floor(m / 60)));
+  const to = Math.min(24, Math.max(19, ...starts.map((m) => Math.floor(m / 60) + 1), ...ends.map((m) => Math.ceil(m / 60))));
+  // Without an end it reaches now and, on a past day, the end of the grid: nobody knows when it finished.
+  const minute = (time: string | null) => (time || live ? Math.min(Math.max(at(time ?? now), from * 60), to * 60) : to * 60);
+  const scale = dayScale(from, to, sessions.map((s) => ({ start: minute(s.startedAt), end: minute(s.endedAt) })));
+  const y = (time: string | null) => scale(minute(time));
+  const height = `${scale(to * 60)}rem`;
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const nowY = live ? y(null) : null;
   const t = useTranslations("planning");
-  const lines = { backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HOUR}px)` };
+  const locale = useLocale();
+  const day = (iso: string) => dateInZone(new Date(iso), timeZone);
+  const span = (s: WorkSessionDto) => {
+    const start = `${day(s.startedAt) === date ? "" : `${formatLongDate(day(s.startedAt), locale, { day: "numeric", month: "short" })}, `}${formatTime(s.startedAt, timeZone)}`;
+    return !leftOpen(s, timeZone, now) ? `${start}–${s.endedAt ? formatTime(s.endedAt, timeZone) : t("now")}` : t("leftOpen", { time: start });
+  };
 
   return (
     <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-border">
@@ -144,37 +179,41 @@ function DayView({
         <div className="sticky left-0 z-20 border-b bg-card" />
         {employees.map((e) => {
           const own = sessions.filter((s) => s.employeeId === e.id);
-          const worked = own.reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(dayStart), new Date(dayEnd), now), 0);
+          const worked = own.filter((s) => !leftOpen(s, timeZone, now)).reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(dayStart), new Date(dayEnd), now), 0);
           return (
             <div key={e.id} className="grid content-start gap-1.5 border-b border-l px-3 py-3">
               <p className="truncate font-medium">{e.name}</p>
               {absentOn(timeOff, e.id, date) && !attendance.some((a) => a.employeeId === e.id) ? <Away absence={absentOn(timeOff, e.id, date)!} /> : live ? <NowStatus employee={e} attendance={attendance} sessions={own} /> : null}
               <p className="text-xs text-muted-foreground tabular-nums">{t("worked", { time: formatDuration(worked) })}</p>
+              {own.some((s) => leftOpen(s, timeZone, now)) && <p className="text-xs text-signal">{t("openJob")}</p>}
             </div>
           );
         })}
 
         <div className="sticky left-0 z-20 bg-card" style={{ height }}>
           {hours.map((h) => (
-            <span key={h} className="absolute right-2 -translate-y-1/2 font-mono text-[11px] text-muted-foreground tabular-nums" style={{ top: (h - from) * HOUR }}>
+            <span key={h} className="absolute right-2 -translate-y-1/2 font-mono text-[11px] text-muted-foreground tabular-nums" style={{ top: `${scale(h * 60)}rem` }}>
               {h > from ? `${String(h).padStart(2, "0")}:00` : ""}
             </span>
           ))}
         </div>
         {employees.map((e) => (
-          <div key={e.id} className="relative border-l" style={{ height, ...lines }}>
+          <div key={e.id} className="relative border-l" style={{ height }}>
+            {hours.map((h) => (
+              <div key={h} aria-hidden className="absolute inset-x-0 h-px bg-border" style={{ top: `${scale(h * 60)}rem` }} />
+            ))}
             {attendance
               .filter((a) => a.employeeId === e.id)
               .map((a) => (
                 <div key={a.id}>
                   {/* Attendance: from clock-in to clock-out (or until now). */}
-                  <div className="absolute inset-x-0 bg-muted/70" style={{ top: y(a.clockIn), height: Math.max(y(a.clockOut) - y(a.clockIn), 2) }} />
+                  <div className="absolute inset-x-0 bg-muted/70" style={{ top: `${y(a.clockIn)}rem`, height: `${Math.max(y(a.clockOut) - y(a.clockIn), 0.125)}rem` }} />
                   {a.breaks.map((b) => (
                     <div
                       key={b.id}
                       title={t("break", { time: `${formatTime(b.startAt, timeZone)}${b.endAt ? `–${formatTime(b.endAt, timeZone)}` : ""}` })}
                       className="absolute inset-x-0 bg-card/80 bg-[repeating-linear-gradient(135deg,var(--border)_0_1px,transparent_1px_6px)]"
-                      style={{ top: y(b.startAt), height: Math.max(y(b.endAt) - y(b.startAt), 2) }}
+                      style={{ top: `${y(b.startAt)}rem`, height: `${Math.max(y(b.endAt) - y(b.startAt), 0.125)}rem` }}
                     />
                   ))}
                 </div>
@@ -183,31 +222,37 @@ function DayView({
               .filter((s) => s.employeeId === e.id)
               .map((s) => {
                 const active = !s.endedAt;
-                const h = Math.max(y(s.endedAt) - y(s.startedAt), 20);
+                const h = Math.max(y(s.endedAt) - y(s.startedAt), BLOCK);
+                const muted = active ? "" : "text-muted-foreground";
                 return (
                   <Link
                     key={s.id}
                     href={`/ordenes/${s.workOrderId}`}
-                    title={`${s.workOrderCode} · ${vehicleTag(s)}${s.taskDescription ? ` · ${s.taskDescription}` : ""} · ${formatTime(s.startedAt, timeZone)}–${s.endedAt ? formatTime(s.endedAt, timeZone) : t("now")}`}
+                    title={`${s.workOrderCode} · ${vehicleTag(s)}${s.taskDescription ? ` · ${s.taskDescription}` : ""} · ${span(s)}`}
                     className={`absolute inset-x-1.5 z-10 overflow-hidden rounded-md px-2 py-1 text-xs leading-4 ring-1 transition-colors ${
-                      active ? "bg-info-soft text-info ring-info/50 hover:bg-info-soft/70" : "bg-card shadow-xs ring-border hover:bg-muted"
+                      active ? (!leftOpen(s, timeZone, now) ? "bg-info-soft text-info ring-info/50 hover:bg-info-soft/70" : "bg-signal-soft text-signal ring-signal/50 hover:bg-signal-soft/70") : "bg-card shadow-xs ring-border hover:bg-muted"
                     }`}
-                    style={{ top: y(s.startedAt), height: h }}
+                    data-slot="job"
+                    style={{ top: `${y(s.startedAt)}rem`, height: `${h - 0.125}rem` }}
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="font-mono font-medium">{vehicleTag(s)}</span>
-                      <span className={`font-mono text-[11px] ${active ? "" : "text-muted-foreground"}`}>{s.workOrderCode}</span>
+                      <span className={`font-mono text-[11px] ${muted}`}>{s.workOrderCode}</span>
                     </span>
-                    {h >= 36 && <span className="block truncate">{s.taskDescription ?? t("noTask")}</span>}
-                    {h >= 52 && (
-                      <span className={`block tabular-nums ${active ? "" : "text-muted-foreground"}`}>
-                        {formatTime(s.startedAt, timeZone)}–{s.endedAt ? formatTime(s.endedAt, timeZone) : t("now")}
+                    {h >= TALL ? (
+                      <>
+                        <span className="block truncate">{s.taskDescription ?? t("noTask")}</span>
+                        <span className={`block truncate tabular-nums ${muted}`}>{span(s)}</span>
+                      </>
+                    ) : (
+                      <span className="block truncate">
+                        <span className={`tabular-nums ${muted}`}>{span(s)}</span> {s.taskDescription ?? t("noTask")}
                       </span>
                     )}
                   </Link>
                 );
               })}
-            {nowY !== null && <div aria-hidden className="absolute inset-x-0 z-10 h-0.5 bg-signal" style={{ top: nowY }} />}
+            {nowY !== null && <div aria-hidden className="absolute inset-x-0 z-10 h-0.5 bg-signal" style={{ top: `${nowY}rem` }} />}
           </div>
         ))}
       </div>
@@ -299,14 +344,17 @@ function WeekView({
         <tbody>
           {employees.map((e) => {
             const own = sessions.filter((s) => s.employeeId === e.id);
-            const total = own.reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(zonedToUtc(`${monday}T00:00`, timeZone)), new Date(zonedToUtc(`${addDays(monday, 7)}T00:00`, timeZone)), now), 0);
+            const counted = own.filter((s) => !leftOpen(s, timeZone, now));
+            const forgotten = own.find((s) => leftOpen(s, timeZone, now));
+            const forgottenOn = forgotten && dateInZone(new Date(forgotten.startedAt), timeZone);
+            const total = counted.reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(zonedToUtc(`${monday}T00:00`, timeZone)), new Date(zonedToUtc(`${addDays(monday, 7)}T00:00`, timeZone)), now), 0);
             return (
               <tr key={e.id} className="border-b last:border-0">
                 <td className="px-4 py-3 font-medium whitespace-nowrap">{e.name}</td>
                 {days.map((d) => {
                   const start = Date.parse(zonedToUtc(`${d}T00:00`, timeZone));
                   const end = Date.parse(zonedToUtc(`${addDays(d, 1)}T00:00`, timeZone));
-                  const worked = own.reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(start), new Date(end), now), 0);
+                  const worked = counted.reduce((ms, s) => ms + overlapMs(s.startedAt, s.endedAt, new Date(start), new Date(end), now), 0);
                   const away = absentOn(timeOff, e.id, d);
                   const pos = (iso: string | null) =>
                     Math.min(Math.max(((iso ? Date.parse(iso) : +now) - start) / 60_000 - WEEK_FROM * 60, 0), span) / span;
@@ -318,16 +366,20 @@ function WeekView({
                           .map((s) => (
                             <span
                               key={s.id}
-                              className={`absolute inset-y-0 ${s.endedAt ? "bg-foreground/70" : "bg-info"}`}
+                              className={`absolute inset-y-0 ${s.endedAt ? "bg-foreground/70" : s === forgotten ? "bg-signal" : "bg-info"}`}
                               style={{ left: `${pos(s.startedAt) * 100}%`, width: `max(2px, ${(pos(s.endedAt) - pos(s.startedAt)) * 100}%)` }}
                             />
                           ))}
                       </div>
                       <p className={`mt-1.5 text-xs tabular-nums ${worked ? "" : "text-muted-foreground"}`}>{worked ? formatDuration(worked) : away ? kind(away.kind ?? "OTHER") : (closed.get(d) ?? "—")}</p>
+                      {d === forgottenOn && <p className="text-xs text-signal">{t("openShort")}</p>}
                     </td>
                   );
                 })}
-                <td className="px-4 py-3 text-right align-top font-medium tabular-nums">{formatDuration(total)}</td>
+                <td className="px-4 py-3 text-right align-top font-medium tabular-nums">
+                  {formatDuration(total)}
+                  {forgottenOn && days.includes(forgottenOn) && <p className="text-xs font-normal text-signal">{t("openJob")}</p>}
+                </td>
               </tr>
             );
           })}

@@ -38,7 +38,7 @@ Both ask for a reason, which stays in the log of corrections. They cannot overla
 
 ## Planning
 
-The planning view (day and week, one column per employee) shows attendance and sessions without data of its own: it reads the same time tracking endpoints and refreshes itself every minute when you are looking at the current period.
+The planning view (day and week, one column per employee) shows attendance and sessions without data of its own: it reads the same time tracking endpoints and refreshes itself every minute when you are looking at the current period. In the day view, hours with many short jobs take up more height so that all of them can be read, and anything left open on a past day shows in orange. Those hours do not count towards the total until it is closed, in either the day or the week view.
 
 ## Who sees what
 

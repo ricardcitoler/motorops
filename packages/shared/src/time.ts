@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { dateInZone } from './dates.js';
 import { isoInstant } from './fields.js';
 import { type TaskStatus, workOrderCode, type WorkOrderStatus } from './work-orders.js';
 
@@ -22,6 +23,10 @@ export function overlapMs(start: string | Date, end: string | Date | null, from:
   const e = Math.min(end ? +new Date(end) : +now, +new Date(to));
   return Math.max(0, e - s);
 }
+
+/** Still open from an earlier day: someone forgot to close it, so nobody knows how long it took and it adds no hours. */
+export const leftOpen = (s: { startedAt: string; endedAt: string | null }, timeZone: string, now: Date = new Date()) =>
+  !s.endedAt && dateInZone(new Date(s.startedAt), timeZone) < dateInZone(now, timeZone);
 
 export const formatDuration = (ms: number) => {
   const minutes = Math.round(ms / 60_000);

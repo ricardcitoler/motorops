@@ -38,7 +38,7 @@ Los dos piden un motivo, que queda en el registro de correcciones. No se pueden 
 
 ## Planificación
 
-La vista de planificación (día y semana, por columnas de trabajador) muestra fichajes y sesiones sin tener una pantalla propia de datos: lee los mismos endpoints de tiempos y se refresca sola cada minuto cuando se mira el periodo actual.
+La vista de planificación (día y semana, por columnas de trabajador) muestra fichajes y sesiones sin tener una pantalla propia de datos: lee los mismos endpoints de tiempos y se refresca sola cada minuto cuando se mira el periodo actual. En la vista de día, las horas con muchos trabajos cortos ocupan más alto para que todos se lean, y lo que quedó sin cerrar en un día pasado sale en naranja. Esas horas no suman en el total hasta que se cierra, ni en la vista de día ni en la de semana.
 
 ## Quién ve qué
 

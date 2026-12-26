@@ -2361,6 +2361,10 @@ model BackupStatus {
   lastErrorAt DateTime?
   /// The chosen folder (BACKUP_DIR). Null: nobody chose it and they stay next to the program, on its same disk.
   folder      String?
+  /// Folder of the program on a Windows computer, to say exactly where "Elegir carpeta de copias" is.
+  program     String?
+  /// The web button that opens the Windows dialog is registered on that computer (infra/backup-folder.mjs).
+  button      Boolean   @default(false)
 }
 
 /// Notice inside the application for a person in the workshop (docs/adr/0072). One row per recipient.

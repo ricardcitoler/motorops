@@ -67,16 +67,6 @@ El cliente pide cita y acepta su presupuesto desde un enlace, sin crear una cuen
 
 Una factura generada: [factura-ejemplo.pdf](docs/capturas/factura-ejemplo.pdf).
 
-### Y cuando algo falla
-
-<img src="docs/readme/engranajes.webp" alt="La rueda que falta se coloca en su eje y el banco de engranajes arranca" width="420" align="right">
-
-Las páginas de error son una avería de taller. Si una página no existe, a la máquina le falta una rueda: tócala y arranca. Si el servidor no responde, está desenchufada y la página vuelve sola cuando contesta.
-
-El dibujo es SVG isométrico hecho con código, sin imágenes ni librerías 3D, y solo se descarga cuando hace falta. Usa el kit [Anatomy](apps/web/src/lib/mechanism/iso-kit.ts) (licencia MIT).
-
-<br clear="right">
-
 ## Cómo está hecho
 
 ```mermaid

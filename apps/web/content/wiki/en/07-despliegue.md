@@ -39,11 +39,15 @@ Until you choose a place, the home screen and **Settings** warn that there is no
 
 ![Notice in Settings when no place has been chosen for the backups](/wiki/backup-sin-carpeta-ajustes.png)
 
-1. On the computer where MotorOps is installed, open the program’s folder.
-2. Double-click **Elegir carpeta de copias** (“Choose backup folder”).
+The first time, on the computer where MotorOps runs:
+
+1. Open the program’s folder in File Explorer. **Settings › Backups** says which one it is and lets you copy the path.
+2. Double-click the file **Elegir carpeta de copias** (“Choose backup folder”).
 3. Choose the folder in the window that opens.
 
-Existing backups are moved to the new folder and one is made to check that it works. If it fails, the previous folder is kept. In a few seconds, **Settings** shows the chosen one. To change it, repeat the same steps. A network folder does not work; on Linux or Mac, choose it with `pnpm backup:folder /path/to/the/folder`.
+From then on, on that same computer, **Settings** has a button, **Change folder**, that opens that window. It does not appear on a phone or another computer: the folder belongs to the computer where the program runs, and a web page cannot see its disks. To have only the button, without choosing yet, run `pnpm backup:folder --connect`.
+
+Existing backups are copied to the new folder and one is made to check that it works. If it fails, the previous folder is kept. In a few seconds, **Settings** shows the chosen one. A network folder does not work; on Linux or Mac, choose it with `pnpm backup:folder /path/to/the/folder`.
 
 The backups contain all your customers’ data and are not encrypted: keep them where not just anyone can open them. Also keep the `.env` file somewhere separate, as it is not in the backup.
 

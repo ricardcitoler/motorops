@@ -73,10 +73,12 @@ publish() {
   ok_at=NULL size=NULL error_at=NULL
   [ -n "$last" ] && ok_at="to_timestamp($(stat -c %Y "$last")) AT TIME ZONE 'UTC'" size=$(stat -c %s "$last")
   [ -f "$ERROR" ] && error_at="to_timestamp($(stat -c %Y "$ERROR")) AT TIME ZONE 'UTC'"
-  # The folder goes through the input and as a psql variable, which quotes it.
-  psql -X -q -v folder="${BACKUP_DIR:-}" >/dev/null 2>&1 <<SQL || true
-INSERT INTO "BackupStatus" (id, "lastOkAt", "lastSize", "lastErrorAt", folder) VALUES (1, $ok_at, $size, $error_at, nullif(:'folder', ''))
-    ON CONFLICT (id) DO UPDATE SET "lastOkAt" = excluded."lastOkAt", "lastSize" = excluded."lastSize", "lastErrorAt" = excluded."lastErrorAt", folder = excluded.folder;
+  # Only Windows has the folder dialog, and the file that opens it.
+  case "${BACKUP_PROGRAM:-}" in [A-Za-z]:*) program=$BACKUP_PROGRAM ;; *) program= ;; esac
+  # The folders go through the input and as psql variables, which quote them.
+  psql -X -q -v folder="${BACKUP_DIR:-}" -v program="$program" -v button="${BACKUP_BUTTON:-}" >/dev/null 2>&1 <<SQL || true
+INSERT INTO "BackupStatus" (id, "lastOkAt", "lastSize", "lastErrorAt", folder, program, button) VALUES (1, $ok_at, $size, $error_at, nullif(:'folder', ''), nullif(replace(:'program', '/', '\'), ''), :'button' = '1')
+    ON CONFLICT (id) DO UPDATE SET "lastOkAt" = excluded."lastOkAt", "lastSize" = excluded."lastSize", "lastErrorAt" = excluded."lastErrorAt", folder = excluded.folder, program = excluded.program, button = excluded.button;
 SQL
 }
 

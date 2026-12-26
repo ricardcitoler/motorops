@@ -595,8 +595,8 @@
     "missingText": "Puede que el enlace esté mal escrito o que lo que buscas se haya borrado. Todo lo demás sigue funcionando.",
     "home": "Ir al inicio",
     "back": "Volver atrás",
-    "figureMissing": "A esta máquina también le falta algo: toca la rueda azul para colocarla.",
-    "figureFixed": "¡En marcha! Tócala otra vez para quitarla."
+    "figureApart": "También se nos ha desmontado la carretilla. Tócala para montarla.",
+    "figureWhole": "¡Montada y trabajando! Tócala otra vez para desmontarla."
   },
   "sessionExpired": {
     "title": "Tu sesión ha caducado",
@@ -2647,14 +2647,24 @@
     "noFolder": "Ningún lugar elegido",
     "noFolderTitle": "No hay ningún lugar elegido para las copias de seguridad",
     "noFolderText": "Mientras tanto se quedan junto al programa, en el mismo disco que los datos: si se rompe, se pierden también. Elige un disco externo o una carpeta que se copie sola a la nube.",
-    "step1": "En el ordenador donde está instalado MotorOps, abre la carpeta del programa.",
-    "step2": "Haz doble clic en «Elegir carpeta de copias».",
-    "step3": "Elige la carpeta. Las copias que ya hay se llevan allí y se hace una para comprobar que funciona.",
-    "change": "Para cambiar de carpeta, haz doble clic en «Elegir carpeta de copias», dentro de la carpeta del programa, en el ordenador donde está instalado.",
     "noFolderWarning": "No hay ningún lugar elegido para guardar las copias de seguridad.",
     "choose": "Elegir uno",
     "warning": "Llevas más de dos días sin una copia de seguridad buena.",
     "see": "Ver las copias"
+  },
+  "backupFolder": {
+    "choose": "Elegir carpeta",
+    "change": "Cambiar de carpeta",
+    "hint": "Se abre una ventana de Windows en este ordenador. Si el navegador pregunta si puede abrirla, di que sí.",
+    "waiting": "Elige la carpeta en la ventana de Windows. Puede quedar detrás del navegador. Al terminar, aquí saldrá la elegida.",
+    "nothing": "¿No se abre nada?",
+    "done": "Las copias se guardan ahora en {folder}",
+    "step1": "En el ordenador donde funciona MotorOps, no en el móvil, abre esta carpeta en el Explorador de archivos:",
+    "step1Unknown": "En el ordenador donde funciona MotorOps, no en el móvil, abre la carpeta del programa.",
+    "step2": "Haz doble clic en el archivo «Elegir carpeta de copias».",
+    "step3": "Elige la carpeta en la ventana que se abre. Las copias que ya hay se copian allí y se hace una para comprobar que funciona.",
+    "copyPath": "Copiar la ruta",
+    "nextTime": "Después de hacerlo una vez, aquí habrá un botón para cambiarla."
   },
   "settings": {
     "title": "Ajustes del taller",

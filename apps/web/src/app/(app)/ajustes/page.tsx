@@ -3,6 +3,7 @@ import { PageTitle } from "@/components/page-title";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { can, TIMEZONES, type BackupStatusDto, type BookingSettingsDto, type OrganizationDto } from "@motorops/shared";
+import { BackupFolder } from "@/components/backup-folder";
 import { CopyButton } from "@/components/copy-text";
 import { CreateForm } from "@/components/create-form";
 import { DotBadge } from "@/components/dot-badge";
@@ -98,12 +99,22 @@ async function Settings() {
 
 async function Backups({ status, timezone }: { status: BackupStatusDto; timezone: string }) {
   const t = await getTranslations("backups");
+  const chooser = <BackupFolder folder={status.folder} program={status.program} button={status.button} />;
   return (
     <div id="copias" className="grid scroll-mt-4 gap-3">
       <SectionHead title={t("title")} />
       {status.installed ? (
         <>
-          {status.folder === null && <NoBackupFolder />}
+          {status.folder === null && (
+            <Alert variant="destructive">
+              <FolderX aria-hidden />
+              <AlertTitle>{t("noFolderTitle")}</AlertTitle>
+              <AlertDescription className="grid gap-3">
+                <p>{t("noFolderText")}</p>
+                {chooser}
+              </AlertDescription>
+            </Alert>
+          )}
           {(status.late || status.folder !== null) && (
             <div>
               <DotBadge tone={status.late ? "error" : "done"}>{t(status.late ? "late" : "ok")}</DotBadge>
@@ -115,32 +126,13 @@ async function Backups({ status, timezone }: { status: BackupStatusDto; timezone
             <Fact label={t("size")}>{status.lastSize !== null && t("megabytes", { n: status.lastSize / 1_000_000 })}</Fact>
             {status.lastErrorAt && <Fact label={t("lastError")}>{formatDateTime(status.lastErrorAt, timezone)}</Fact>}
           </Facts>
-          {status.folder !== null && <p className="text-sm text-muted-foreground">{t("change")}</p>}
+          {status.folder !== null && <div className="text-sm text-muted-foreground">{chooser}</div>}
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </>
       ) : (
         <p className="text-sm text-signal">{t("none")}</p>
       )}
     </div>
-  );
-}
-
-/** The browser cannot open the server's folders: it is chosen there, with the Windows dialog (infra/backup-folder.mjs). */
-async function NoBackupFolder() {
-  const t = await getTranslations("backups");
-  return (
-    <Alert variant="destructive">
-      <FolderX aria-hidden />
-      <AlertTitle>{t("noFolderTitle")}</AlertTitle>
-      <AlertDescription>
-        <p>{t("noFolderText")}</p>
-        <ol className="mt-2 list-decimal pl-5">
-          <li>{t("step1")}</li>
-          <li>{t("step2")}</li>
-          <li>{t("step3")}</li>
-        </ol>
-      </AlertDescription>
-    </Alert>
   );
 }
 

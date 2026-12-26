@@ -595,8 +595,8 @@
     "missingText": "Potser l’enllaç està mal escrit o el que busques s’ha esborrat. Tota la resta continua funcionant.",
     "home": "Anar a l’inici",
     "back": "Tornar enrere",
-    "figureMissing": "A aquesta màquina també li falta alguna cosa: toca la roda blava per col·locar-la.",
-    "figureFixed": "En marxa! Torna-la a tocar per treure-la."
+    "figureApart": "També se’ns ha desmuntat el carretó. Toca’l per muntar-lo.",
+    "figureWhole": "Muntat i treballant! Torna’l a tocar per desmuntar-lo."
   },
   "sessionExpired": {
     "title": "La teva sessió ha caducat",
@@ -2647,14 +2647,24 @@
     "noFolder": "Cap lloc triat",
     "noFolderTitle": "No hi ha cap lloc triat per a les còpies de seguretat",
     "noFolderText": "Mentrestant es queden al costat del programa, al mateix disc que les dades: si s'espatlla, també es perden. Tria un disc extern o una carpeta que es copiï sola al núvol.",
-    "step1": "A l'ordinador on hi ha instal·lat MotorOps, obre la carpeta del programa.",
-    "step2": "Fes doble clic a «Elegir carpeta de copias».",
-    "step3": "Tria la carpeta. Les còpies que ja hi ha s'hi porten i se'n fa una per comprovar que funciona.",
-    "change": "Per canviar de carpeta, fes doble clic a «Elegir carpeta de copias», dins de la carpeta del programa, a l'ordinador on està instal·lat.",
     "noFolderWarning": "No hi ha cap lloc triat per guardar les còpies de seguretat.",
     "choose": "Triar-ne un",
     "warning": "Fa més de dos dies que no hi ha cap còpia de seguretat bona.",
     "see": "Veure les còpies"
+  },
+  "backupFolder": {
+    "choose": "Triar carpeta",
+    "change": "Canviar de carpeta",
+    "hint": "S'obre una finestra de Windows en aquest ordinador. Si el navegador pregunta si la pot obrir, digues que sí.",
+    "waiting": "Tria la carpeta a la finestra de Windows. Pot quedar darrere del navegador. En acabar, aquí sortirà la triada.",
+    "nothing": "No s'obre res?",
+    "done": "Les còpies es guarden ara a {folder}",
+    "step1": "A l'ordinador on funciona MotorOps, no al mòbil, obre aquesta carpeta a l'Explorador de fitxers:",
+    "step1Unknown": "A l'ordinador on funciona MotorOps, no al mòbil, obre la carpeta del programa.",
+    "step2": "Fes doble clic al fitxer «Elegir carpeta de copias».",
+    "step3": "Tria la carpeta a la finestra que s'obre. Les còpies que ja hi ha s'hi copien i se'n fa una per comprovar que funciona.",
+    "copyPath": "Copiar la ruta",
+    "nextTime": "Després de fer-ho un cop, aquí hi haurà un botó per canviar-la."
   },
   "settings": {
     "title": "Configuració del taller",

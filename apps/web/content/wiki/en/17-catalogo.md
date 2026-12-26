@@ -90,7 +90,7 @@ Whoever sells has a role of their own, **Sales**, ready made: there is no need t
 - Search the catalogue, correct sheets and note when to recommend each machine.
 - Ask the [assistant](./asistente) what to offer, if the workshop has it turned on.
 - Prepare offers, send them and know who needs a follow-up call.
-- Add customers, with their vehicles and machines, and give them an appointment in the diary.
+- Add customers, with their vehicles and machines, and give them an appointment in the calendar.
 - See the [fleet](./flota) and prepare its rental, sale, contract hire and leasing contracts, with their prices.
 - Look at each customer’s work orders, stock, quotes and invoices, to know what they have and what they owe.
 

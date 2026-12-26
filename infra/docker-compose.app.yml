@@ -67,6 +67,9 @@ services:
       BACKUP_KEEP: ${BACKUP_KEEP:-30}
       # Only to say in the application which one it is, or that there is none. Chosen with pnpm backup:folder.
       BACKUP_DIR: ${BACKUP_DIR:-}
+      BACKUP_BUTTON: ${BACKUP_BUTTON:-}
+      # Compose fills it with the folder it is started from: the program's.
+      BACKUP_PROGRAM: ${PWD:-}
     volumes:
       - ./backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-../backups}:/backups

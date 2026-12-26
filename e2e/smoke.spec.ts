@@ -32,18 +32,6 @@ test('if the server does not answer, the form says so and does not hang', async 
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled();
 });
 
-test('an address that does not exist says so, offers a way out and lets you repair the machine', async ({ page }) => {
-  await page.goto('/no/existe');
-  await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir al inicio' })).toHaveAttribute('href', '/');
-  const machine = page.getByRole('button', { name: 'toca la rueda azul' });
-  await expect(machine.locator('[data-lamp=wait]')).toBeVisible();
-  await machine.click();
-  // The light turns green when the wheel and its nut are in place.
-  await expect(page.locator('[data-lamp=on]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'En marcha' })).toBeVisible();
-});
-
 test('a record that does not exist keeps the menu', async ({ page }) => {
   await login(page, 'jefe@norte.motorops.test');
   await page.goto('/clientes/00000000-0000-4000-8000-000000000000');

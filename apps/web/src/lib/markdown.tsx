@@ -17,7 +17,7 @@ const IMAGE_SIZES: Record<string, { width: number; height: number }> = {
   "factura.png": { width: 2880, height: 2106 },
   "factura-pdf.png": { width: 1440, height: 2037 },
   "auditoria.png": { width: 2880, height: 6204 },
-  "backup-sin-carpeta-ajustes.png": { width: 2880, height: 3426 },
+  "backup-sin-carpeta-ajustes.png": { width: 1392, height: 1200 },
   "avisos-reglas.png": { width: 2880, height: 2324 },
   "avisos-plantilla.png": { width: 2880, height: 4588 },
   "cliente-comunicaciones.png": { width: 2880, height: 5732 },

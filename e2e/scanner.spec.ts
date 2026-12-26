@@ -103,7 +103,8 @@ test("the camera saves a part's code, counts what arrives and chooses it on a wo
   await expect(received).toHaveValue('1');
   await show(page, null);
 
-  await page.getByRole('link', { name: 'Órdenes de trabajo' }).click();
+  // By plate: which orders fit on the first page depends on the time of day.
+  await page.goto('/ordenes?q=1111KLM');
   await page.getByRole('row').filter({ hasText: '1111KLM' }).filter({ hasText: 'En curso' }).getByRole('link').first().click();
   await page.getByRole('button', { name: 'Añadir recambio' }).click();
   const part = page.getByRole('dialog').filter({ has: page.getByLabel('Cantidad') });

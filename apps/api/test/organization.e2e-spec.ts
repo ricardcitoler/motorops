@@ -35,7 +35,7 @@ describe('Workshop settings (e2e)', () => {
 
   it("the administrator sees the backups' status, and is warned if there is no recent one", async () => {
     const before = await f.prisma.backupStatus.findUnique({ where: { id: 1 } });
-    const set = (data: { lastOkAt: Date | null; lastErrorAt: Date | null; folder?: string }) => f.prisma.backupStatus.upsert({ where: { id: 1 }, create: data, update: data });
+    const set = (data: { lastOkAt: Date | null; lastErrorAt: Date | null; folder?: string; program?: string; button?: boolean }) => f.prisma.backupStatus.upsert({ where: { id: 1 }, create: data, update: data });
     const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
     try {
       await f.prisma.backupStatus.deleteMany();
@@ -44,7 +44,9 @@ describe('Workshop settings (e2e)', () => {
       await set({ lastOkAt: hoursAgo(20), lastErrorAt: null });
       expect((await get('adminA', '/organization/backups')).body).toMatchObject({ installed: true, late: false, folder: null });
       await set({ lastOkAt: hoursAgo(20), lastErrorAt: null, folder: 'D:/copias' });
-      expect((await get('adminA', '/organization/backups')).body.folder).toBe('D:/copias');
+      expect((await get('adminA', '/organization/backups')).body).toMatchObject({ folder: 'D:/copias', program: null, button: false });
+      await set({ lastOkAt: hoursAgo(20), lastErrorAt: null, program: 'C:\\MotorOps', button: true });
+      expect((await get('adminA', '/organization/backups')).body).toMatchObject({ program: 'C:\\MotorOps', button: true });
       await set({ lastOkAt: hoursAgo(49), lastErrorAt: hoursAgo(1) });
       expect((await get('adminA', '/organization/backups')).body.late).toBe(true);
       await set({ lastOkAt: null, lastErrorAt: hoursAgo(1) });

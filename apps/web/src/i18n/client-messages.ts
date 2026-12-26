@@ -20,6 +20,7 @@ export const APP_MESSAGES = [
   "assistant",
   "assistantChanges",
   "attachments",
+  "backupFolder",
   "broadcasts",
   "charts",
   "connections",

@@ -70,4 +70,8 @@ export interface BackupStatusDto {
   late: boolean;
   /** Server folder chosen to keep them. Null: none, and they stay on the same disk as the data. */
   folder: string | null;
+  /** Folder of the program on the server's computer, if it is Windows. */
+  program: string | null;
+  /** That computer opens its folder dialog from the web button. */
+  button: boolean;
 }

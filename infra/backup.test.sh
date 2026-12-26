@@ -13,15 +13,18 @@ gosu postgres initdb -D /tmp/src/data -A trust >/dev/null 2>&1
 gosu postgres pg_ctl -D /tmp/src/data -w -l /tmp/src/log -o "-c listen_addresses='' -c unix_socket_directories=/tmp/src" start >/dev/null
 createdb taller
 sql 'CREATE TABLE "Customer" (id int PRIMARY KEY, name text); INSERT INTO "Customer" SELECT g, $$Ñandú $$ || g FROM generate_series(1, 500) g;
-  CREATE TABLE "BackupStatus" (id int PRIMARY KEY, "lastOkAt" timestamp(3), "lastSize" int, "lastErrorAt" timestamp(3), folder text)' >/dev/null
+  CREATE TABLE "BackupStatus" (id int PRIMARY KEY, "lastOkAt" timestamp(3), "lastSize" int, "lastErrorAt" timestamp(3), folder text, program text, button boolean)' >/dev/null
 
 $SCRIPT now >/dev/null 2>&1 || fail "the normal backup"
 [ "$(files)" = 1 ] || fail "the backup is not there"
 [ "$(sql 'SELECT "lastOkAt" > now() AT TIME ZONE $$UTC$$ - interval $$1 minute$$ AND "lastSize" > 0 AND "lastErrorAt" IS NULL FROM "BackupStatus"')" = t ] || fail "the status was not published"
 
 [ "$(sql 'SELECT folder IS NULL FROM "BackupStatus"')" = t ] || fail "does not say a folder has yet to be chosen"
-BACKUP_DIR="D:/Copias d'en Muñoz" $SCRIPT now >/dev/null 2>&1 || fail "the backup in another folder"
+BACKUP_DIR="D:/Copias d'en Muñoz" BACKUP_PROGRAM="C:/Users/Ana/ERP d'en Muñoz" BACKUP_BUTTON=1 $SCRIPT now >/dev/null 2>&1 || fail "the backup in another folder"
 [ "$(sql 'SELECT folder FROM "BackupStatus"')" = "D:/Copias d'en Muñoz" ] || fail "does not say which folder was chosen"
+[ "$(sql 'SELECT program, button FROM "BackupStatus"')" = "C:\Users\Ana\ERP d'en Muñoz|t" ] || fail "does not say where the program is"
+BACKUP_PROGRAM=/srv/motorops $SCRIPT now >/dev/null 2>&1 || fail "the backup on Linux"
+[ "$(sql 'SELECT program IS NULL AND NOT button FROM "BackupStatus"')" = t ] || fail "offers the Windows dialog on Linux"
 ls -1 "$BACKUP_PATH"/*.dump | tail -n +2 | xargs -r rm
 
 # (pg_dump lowercases patterns: hence *ustomer*.)

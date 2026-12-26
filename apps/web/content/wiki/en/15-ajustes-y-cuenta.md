@@ -17,7 +17,7 @@ Every change is recorded in the Audit, with the value before and after.
 
 In **Employees › Roles** are the built-in roles (Administrator, Reception, Workshop manager, Mechanic, Administration and Sales) and the ones you create.
 
-**Sales** handles customers, their vehicles and machines, the diary, fleet contracts, the catalogue and machine offers, and can look at work orders, stock, quotes and invoices. It does not see what parts, machines or hours cost, nor enter employees, attendance, purchasing or analytics; the assistant, the search and the exports do not reveal it either. If in your workshop they also prepare quotes or invoices, copy the role and add that. What it can do when selling is in [Catalogue](./catalogo).
+**Sales** handles customers, their vehicles and machines, the calendar, fleet contracts, the catalogue and machine offers, and can look at work orders, stock, quotes and invoices. It does not see what parts, machines or hours cost, nor enter employees, attendance, purchasing or analytics; the assistant, the search and the exports do not reveal it either. If in your workshop they also prepare quotes or invoices, copy the role and add that. What it can do when selling is in [Catalogue](./catalogo).
 
 To give someone a built-in role, go to **Employees › Access**, press **New access** (or edit the person, if they already have it) and choose it under **Role**. To create your own:
 

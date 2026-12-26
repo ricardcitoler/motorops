@@ -67,16 +67,6 @@ Customers book an appointment and accept their quote from a link, without creati
 
 An invoice it generated: [factura-ejemplo.pdf](docs/capturas/factura-ejemplo.pdf).
 
-### And when something breaks
-
-<img src="docs/readme/engranajes.webp" alt="The missing gear drops onto its shaft and the gear bench starts turning" width="420" align="right">
-
-The error pages are a workshop breakdown. If a page does not exist, the machine is missing a gear: tap it and it starts. If the server does not answer, it is unplugged, and the page comes back by itself when it replies.
-
-The drawing is isometric SVG made in code, with no images or 3D libraries, and it is only downloaded when needed. It uses the [Anatomy](apps/web/src/lib/mechanism/iso-kit.ts) kit (MIT licence).
-
-<br clear="right">
-
 ## How it is built
 
 ```mermaid

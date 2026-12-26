@@ -39,11 +39,15 @@ Mientras no elijas un lugar, el inicio y **Ajustes** avisan de que no hay ningun
 
 ![Aviso en Ajustes cuando no hay ningún lugar elegido para las copias](/wiki/backup-sin-carpeta-ajustes.png)
 
-1. En el ordenador donde está instalado MotorOps, abre la carpeta del programa.
-2. Haz doble clic en **Elegir carpeta de copias**.
+La primera vez, en el ordenador donde funciona MotorOps:
+
+1. Abre en el Explorador de archivos la carpeta del programa. **Ajustes › Copias de seguridad** dice cuál es y te deja copiar la ruta.
+2. Haz doble clic en el archivo **Elegir carpeta de copias**.
 3. Elige la carpeta en la ventana que se abre.
 
-Las copias que ya había se llevan a la carpeta nueva y se hace una para comprobar que funciona. Si falla, se queda la carpeta de antes. En unos segundos, **Ajustes** enseña la elegida. Para cambiarla, repite los mismos pasos. No sirve una carpeta de red; en Linux o Mac se elige con `pnpm backup:folder /ruta/de/la/carpeta`.
+A partir de entonces, en ese mismo ordenador, **Ajustes** tiene un botón, **Cambiar de carpeta**, que abre esa ventana. Desde el móvil u otro ordenador no sale: la carpeta es la del ordenador donde funciona el programa, y una página web no puede ver sus discos. Para tener solo el botón, sin elegir todavía, ejecuta `pnpm backup:folder --connect`.
+
+Las copias que ya había se copian a la carpeta nueva y se hace una para comprobar que funciona. Si falla, se queda la carpeta de antes. En unos segundos, **Ajustes** enseña la elegida. No sirve una carpeta de red; en Linux o Mac se elige con `pnpm backup:folder /ruta/de/la/carpeta`.
 
 Las copias llevan todos los datos de tus clientes y no van cifradas: guárdalas donde no las pueda abrir cualquiera. Guarda aparte, además, el archivo `.env`, que no va en la copia.
 

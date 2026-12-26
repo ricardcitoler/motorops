@@ -48,4 +48,4 @@ Employees always see their own time. Seeing the whole workshop’s time (`time.v
 
 Everyone requests their days off from **My day** and sees there whether they have been approved. In **Holidays**, whoever organises the shifts answers the requests (the screen says who they coincide with), records absences directly and marks the days the workshop is closed. The national holidays button adds the ones common to the whole of Spain: the regional and local ones are up to you.
 
-The diary and the planning warn about closing days and who is away. Reception sees who is missing, but not why. The application adds up the working days used; how many each person is entitled to depends on their contract.
+The calendar and the planning warn about closing days and who is away. Reception sees who is missing, but not why. The application adds up the working days used; how many each person is entitled to depends on their contract.

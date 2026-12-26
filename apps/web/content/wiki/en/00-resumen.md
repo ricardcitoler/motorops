@@ -6,7 +6,7 @@ MotorOps is a multi-workshop ERP for garages: one user can work in several works
 
 ## The modules
 
-- **Diary and planning.** Appointments, events and a view of who is working on what, by day and by week. See [Diary and Google Calendar](./agenda).
+- **Calendar and planning.** Appointments, events and a view of who is working on what, by day and by week. See [Calendar and Google Calendar](./agenda).
 - **Customers and vehicles.** A record for each customer with their vehicles and work order history; a vehicle can exist without a customer. See [Customers and vehicles](./clientes-y-vehiculos).
 - **Work orders.** The heart of the workshop: diagnosis, customer approval, mechanics, parts and invoicing. See [Work orders](./ordenes-de-trabajo).
 - **Time tracking.** Attendance (being at work) and work sessions (time booked to a work order), kept apart. See [Time tracking](./tiempos).
@@ -52,4 +52,4 @@ If you lose the connection while changing page, you will see a notice and the pa
 
 ## Notifications
 
-The bell, next to the workshop’s name, tells you what has happened that concerns you: a customer answers their quote from the link, someone books online, a job is assigned to you, approved, gets its parts, is put on hold or is ready for delivery. Each notification leads to its work order (or to the diary) and is marked as read when you open it. You are not notified of what you do yourself. They are kept for 60 days. In **Communications**, **To the team**, you can turn off the ones you do not want in your workshop.
+The bell, next to the workshop’s name, tells you what has happened that concerns you: a customer answers their quote from the link, someone books online, a job is assigned to you, approved, gets its parts, is put on hold or is ready for delivery. Each notification leads to its work order (or to the calendar) and is marked as read when you open it. You are not notified of what you do yourself. They are kept for 60 days. In **Communications**, **To the team**, you can turn off the ones you do not want in your workshop.

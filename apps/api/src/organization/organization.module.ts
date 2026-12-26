@@ -55,6 +55,8 @@ export class OrganizationService {
       lastErrorAt: s?.lastErrorAt?.toISOString() ?? null,
       late: !!s && (s.lastOkAt?.getTime() ?? 0) < Date.now() - BACKUP_LATE_HOURS * 3_600_000,
       folder: s?.folder ?? null,
+      program: s?.program ?? null,
+      button: s?.button ?? false,
     };
   }
 

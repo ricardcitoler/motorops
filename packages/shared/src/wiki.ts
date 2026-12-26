@@ -7,7 +7,7 @@ import type { Role } from './core.js';
  */
 export const WIKI_PAGES = [
   { slug: 'resumen', title: 'Resumen y módulos', titleEn: 'Overview and modules', file: '00-resumen.md' },
-  { slug: 'agenda', title: 'Agenda y Google Calendar', titleEn: 'Diary and Google Calendar', file: '14-agenda.md' },
+  { slug: 'agenda', title: 'Agenda y Google Calendar', titleEn: 'Calendar and Google Calendar', file: '14-agenda.md' },
   { slug: 'clientes-y-vehiculos', title: 'Clientes y vehículos', titleEn: 'Customers and vehicles', file: '08-clientes-y-vehiculos.md' },
   { slug: 'ordenes-de-trabajo', title: 'Órdenes de trabajo', titleEn: 'Work orders', file: '01-ordenes-de-trabajo.md' },
   { slug: 'tiempos', title: 'Tiempos y fichajes', titleEn: 'Time tracking', file: '02-tiempos.md' },

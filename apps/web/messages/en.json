@@ -595,8 +595,8 @@
     "missingText": "The link may be misspelt, or what you are looking for may have been deleted. Everything else still works.",
     "home": "Go to home",
     "back": "Go back",
-    "figureMissing": "This machine is missing something too: tap the blue gear to fit it.",
-    "figureFixed": "Up and running! Tap it again to take it out."
+    "figureApart": "Our forklift has come apart too. Tap it to put it together.",
+    "figureWhole": "Back in one piece and working! Tap it again to take it apart."
   },
   "sessionExpired": {
     "title": "Your session has expired",
@@ -2647,14 +2647,24 @@
     "noFolder": "No place chosen",
     "noFolderTitle": "No place has been chosen for the backups",
     "noFolderText": "Meanwhile they stay next to the program, on the same disk as the data: if it breaks, they are lost too. Choose an external drive or a folder that is copied to the cloud on its own.",
-    "step1": "On the computer where MotorOps is installed, open the program’s folder.",
-    "step2": "Double-click “Elegir carpeta de copias” (choose the backup folder).",
-    "step3": "Choose the folder. The existing backups are moved there and a new one is made to check that it works.",
-    "change": "To change the folder, double-click “Elegir carpeta de copias” in the program’s folder, on the computer where it is installed.",
     "noFolderWarning": "No place has been chosen to keep the backups.",
     "choose": "Choose one",
     "warning": "There has been no good backup for more than two days.",
     "see": "View the backups"
+  },
+  "backupFolder": {
+    "choose": "Choose folder",
+    "change": "Change folder",
+    "hint": "A Windows dialog opens on this computer. If the browser asks whether it can open it, say yes.",
+    "waiting": "Choose the folder in the Windows dialog. It may be behind the browser. When it is done, the chosen one will show here.",
+    "nothing": "Nothing opens?",
+    "done": "Backups are now kept in {folder}",
+    "step1": "On the computer where MotorOps runs, not on a phone, open this folder in File Explorer:",
+    "step1Unknown": "On the computer where MotorOps runs, not on a phone, open the program’s folder.",
+    "step2": "Double-click the file “Elegir carpeta de copias” (choose the backup folder).",
+    "step3": "Choose the folder in the dialog that opens. The existing backups are copied there and a new one is made to check that it works.",
+    "copyPath": "Copy the path",
+    "nextTime": "Once you have done it, there will be a button here to change it."
   },
   "settings": {
     "title": "Workshop settings",
